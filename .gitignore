@@ -1,0 +1,61 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+.fseventsd
+Thumbs.db
+
+# Xcode
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+*.pbxuser
+!default.pbxuser
+*.mode1v3
+!default.mode1v3
+*.mode2v3
+!default.mode2v3
+*.perspectivev3
+!default.perspectivev3
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+*.xcresult
+*.xccovreport
+*.xccovarchive
+*.timeline
+
+# Swift Package Manager
+.build/
+.swiftpm/
+# Package.resolved 建议提交，用于锁定依赖版本，故不忽略
+
+# Swift / 测试产物
+*.profraw
+*.profdata
+*.swiftmodule
+TestResults/
+coverage/
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+*~
+
+# 环境与密钥
+.env
+.env.*
+!.env.example
+
+# 日志与临时文件
+*.log
+tmp/
