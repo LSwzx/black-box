@@ -78,7 +78,14 @@ black-box/                    # 本仓库根即项目根
 | [Documentation/TESTING.md](Documentation/TESTING.md) | 测试目录规划与各模块测试策略 |
 | [Documentation/ENVIRONMENT.md](Documentation/ENVIRONMENT.md) | 初始化时的环境检查结果与已知环境风险 |
 | [Documentation/decisions/0001-initial-architecture.md](Documentation/decisions/0001-initial-architecture.md) | 初始架构决策记录（ADR 0001） |
+| [Documentation/decisions/0002-license-mitnc.md](Documentation/decisions/0002-license-mitnc.md) | 许可证选型决策记录（ADR 0002，MITNC-1.1） |
 
 ## 许可证
 
-尚未选定。在选定之前，本仓库内容保留所有权利。
+本项目采用 [MIT + No Capture License（MITNC-1.1）](https://github.com/the-shop/mitnc)，许可证全文见 [LICENSE](LICENSE)，SPDX 标识符 `LicenseRef-MITNC-1.1`。
+
+- 对个人和非排除方，它是 MIT 式的宽松许可：可免费使用、复制、修改、合并、发布、分发、再许可和/或出售，并保留标准免责声明。
+- 它**排除**的是一类主体：训练或委托训练通用/基础模型的机构中，对公开模型施加**非对称研究限制**（对外按策略、分类器或能力上限阻断或削弱合法的科研、软件、防御性安全或 AI/ML 研究，内部却有不受限的模型），或设置**非对称 VIP 门槛**（把前沿能力只开放给受邀、审核或政府挑选的专属群体，而公众无法按公开条件获得基本同等的能力）。排除是前瞻性的，不追溯已合规取得的副本。
+- 它属于 source-available（不是 OSI 认可的开源许可）：保留版权声明、许可证全文与 SPDX 标识，且在排除方之外允许一切用途；对排除方保留全部文本与数据挖掘权及一切权利。
+
+完整条款以 [LICENSE](LICENSE) 为准；选型理由见 [ADR 0002](Documentation/decisions/0002-license-mitnc.md)。
