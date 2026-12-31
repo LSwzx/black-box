@@ -36,6 +36,8 @@ xcuserdata/
 # Swift Package Manager
 .build/
 .swiftpm/
+# Windows SwiftPM 默认构建器复制资源时额外生成的清单
+/Packages/ExperimentCore/Info.plist
 # Package.resolved 建议提交，用于锁定依赖版本，故不忽略
 
 # Swift / 测试产物

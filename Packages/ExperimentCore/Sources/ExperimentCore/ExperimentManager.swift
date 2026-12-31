@@ -1,0 +1,215 @@
+import Foundation
+import NeuralEngine
+import StorageCore
+
+/// 每个存储目录由一个管理器拥有。每次只推进一个小实验。
+public actor ExperimentManager {
+    private let repository: Repository
+    private struct Session {
+        let token: UUID
+        var entry: Entry
+        var trainer: Trainer
+    }
+    private var active: Session?
+    private var worker: Task<Void, Error>?
+    private var failures: [UUID: any Error] = [:]
+
+    public init(root: URL) throws {
+        repository = Repository(store: try FileStore(root: root))
+    }
+
+    public func create(name: String, config: ExperimentConfig) throws -> UUID {
+        var entry = try repository.initial(config, name: name)
+        try repository.save(&entry)
+        return entry.record.id
+    }
+
+    public func detail(_ id: UUID) throws -> ExperimentRecord {
+        if let session = active, session.entry.record.id == id {
+            var result = session.entry.record
+            result.cursor = session.trainer.cursor
+            result.history = session.trainer.history
+            return result
+        }
+        var record = try repository.load(id).record
+        if record.status == .running { record.status = .interrupted }
+        if failures[id] != nil { record.status = .failed }
+        return record
+    }
+
+    public func list() throws -> [ExperimentRecord] {
+        try repository.store.list().map { try detail($0) }.sorted {
+            if $0.created == $1.created { return $0.id.uuidString < $1.id.uuidString }
+            return $0.created > $1.created
+        }
+    }
+
+    /// 即使有损坏条目也能列出其余实验，并向调用方返回逐项错误。
+    public func inventory() throws -> [UUID: Result<ExperimentRecord, any Error>] {
+        var result: [UUID: Result<ExperimentRecord, any Error>] = [:]
+        for id in try repository.store.list() {
+            result[id] = Result { try detail(id) }
+        }
+        return result
+    }
+
+    public func savedSnapshot(_ id: UUID) throws -> TrainingSnapshot {
+        try repository.load(id).snapshot
+    }
+
+    public func rename(_ id: UUID, to name: String) throws {
+        guard active?.entry.record.id != id else { throw ExperimentError.busy }
+        var entry = try repository.load(id)
+        entry.record.name = try repository.name(name)
+        try repository.save(&entry)
+    }
+
+    public func delete(_ id: UUID) throws {
+        guard active?.entry.record.id != id else { throw ExperimentError.busy }
+        let stored = try repository.store.load(id)
+        try repository.store.delete(id, expectedRevision: stored.revision)
+        failures[id] = nil
+    }
+
+    public func start(_ id: UUID) throws {
+        try launch(id, continuing: false)
+    }
+
+    public func resume(_ id: UUID) throws {
+        try launch(id, continuing: true)
+    }
+
+    private func launch(_ id: UUID, continuing: Bool) throws {
+        guard active == nil else { throw ExperimentError.busy }
+        var entry = try repository.load(id)
+        let state = entry.record.status
+        guard continuing ? (state == .paused || state == .running) : state == .ready
+        else { throw ExperimentError.invalidTransition }
+        guard entry.record.environment == .current else { throw ExperimentError.incompatibleEnvironment }
+        let trainer = try Trainer(restoring: entry.snapshot, dataset: entry.record.config.dataset.load())
+        entry.record.status = .running
+        try repository.save(&entry)
+        failures[id] = nil
+        let token = UUID()
+        active = Session(token: token, entry: entry, trainer: trainer)
+        worker = Task { [weak self] in
+            while let self, try await self.advance(token) {
+                await Task.yield()
+            }
+        }
+    }
+
+    // 单步不挂起。控制请求只能观察完整的批次或轮末提交点。
+    private func advance(_ token: UUID) throws -> Bool {
+        guard var session = active, session.token == token else { return false }
+        let clock = ContinuousClock()
+        let start = clock.now
+        do {
+            let event = try session.trainer.advance()
+            let duration = start.duration(to: clock.now).components
+            session.entry.record.seconds += Double(duration.seconds) + Double(duration.attoseconds) / 1e18
+            if case .epochCompleted = event {
+                let done = session.trainer.cursor.phase == .completed
+                try checkpoint(&session, status: done ? .completed : .running)
+                if done {
+                    active = nil
+                    worker = nil
+                    return false
+                }
+            }
+            active = session
+            return true
+        } catch let fault as EngineError {
+            let id = session.entry.record.id
+            active = nil
+            worker = nil
+            failures[id] = fault
+            do { try checkpoint(&session, status: .failed) }
+            catch {
+                failures[id] = error
+                throw error
+            }
+            throw fault
+        } catch {
+            let id = session.entry.record.id
+            failures[id] = error
+            active = nil
+            worker = nil
+            throw error
+        }
+    }
+
+    private func checkpoint(_ session: inout Session, status: ExperimentStatus) throws {
+        session.entry.snapshot = session.trainer.trainingSnapshot()
+        session.entry.record.status = status
+        session.entry.record.history = session.trainer.history
+        session.entry.record.cursor = session.trainer.cursor
+        try repository.save(&session.entry)
+    }
+
+    public func pause(_ id: UUID) throws {
+        guard var session = active, session.entry.record.id == id else { throw ExperimentError.invalidTransition }
+        try session.trainer.pause()
+        try checkpoint(&session, status: .paused)
+        active = nil
+        worker = nil
+    }
+
+    public func cancel(_ id: UUID) throws {
+        if var session = active, session.entry.record.id == id {
+            try session.trainer.cancel()
+            try checkpoint(&session, status: .cancelled)
+            active = nil
+            worker = nil
+        } else {
+            var entry = try repository.load(id)
+            guard [.ready,.running,.paused].contains(entry.record.status) else { throw ExperimentError.invalidTransition }
+            entry.record.status = .cancelled
+            try repository.save(&entry)
+        }
+        failures[id] = nil
+    }
+
+    public func wait(_ id: UUID) async throws -> ExperimentRecord {
+        if active?.entry.record.id == id, let worker { try await worker.value }
+        if let failure = failures[id] { throw failure }
+        return try detail(id)
+    }
+
+    public func reproduce(_ id: UUID, name: String) throws -> UUID {
+        guard active == nil else { throw ExperimentError.busy }
+        let source = try repository.load(id)
+        guard source.record.status == .completed else { throw ExperimentError.incomplete }
+        var copy = try repository.initial(source.record.config, name: name, source: id)
+        guard copy.record.config == source.record.config,
+              copy.record.dataset == source.record.dataset,
+              copy.record.initialFingerprint == source.record.initialFingerprint,
+              copy.snapshot.partitions == source.snapshot.partitions else { throw ExperimentError.incompatibleData }
+        try repository.save(&copy)
+        try start(copy.record.id)
+        return copy.record.id
+    }
+
+    public func compare(_ first: UUID, _ second: UUID) throws -> Comparison {
+        let a = try repository.load(first)
+        let b = try repository.load(second)
+        guard first != second, a.record.status == .completed, b.record.status == .completed
+        else { throw ExperimentError.incomplete }
+        return Comparison(a.record, b.record, identicalPartitions: a.snapshot.partitions == b.snapshot.partitions)
+    }
+
+    /// 损坏的最新代保持不动。上一代通过校验后以独立 ID 保存。
+    public func recoverPrevious(_ id: UUID, name: String) throws -> UUID {
+        guard active?.entry.record.id != id else { throw ExperimentError.busy }
+        let previous = try repository.load(id, previous: true)
+        guard previous.record.environment == .current else { throw ExperimentError.incompatibleEnvironment }
+        var copy = try repository.initial(previous.record.config, name: name, source: id)
+        copy.snapshot = previous.snapshot
+        copy.record.status = previous.record.status == .running ? .paused : previous.record.status
+        copy.record.cursor = previous.record.cursor
+        copy.record.history = previous.record.history
+        copy.record.seconds = previous.record.seconds
+        try repository.save(&copy)
+        return copy.record.id
+    }
+}
