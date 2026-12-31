@@ -59,9 +59,12 @@ struct Optimizer {
         guard parameters.count == gradients.count else { throw EngineError.invalid("gradientCount") }
         switch (config, state) {
         case (.sgd(let rate), .sgd):
-            let next = try zip(parameters, gradients).map { p, g in
-                try LayerParameters(weight: p.weight.subtracting(g.weight.scaled(by: rate)),
-                                    bias: p.bias.subtracting(g.bias.scaled(by: rate)))
+            let next = try parameters.indices.map { i in
+                try atLayer(i, "sgd") {
+                    let (p,g) = (parameters[i], gradients[i])
+                    return try LayerParameters(weight: p.weight.subtracting(g.weight.scaled(by: rate)),
+                                               bias: p.bias.subtracting(g.bias.scaled(by: rate)))
+                }
             }
             return (next, .sgd)
         case let (.adam(rate,b1,b2,epsilon), .adam(t,first,second)):
@@ -71,8 +74,9 @@ struct Optimizer {
             func update(_ p: Tensor, _ g: Tensor, _ m: Tensor, _ v: Tensor) throws -> (Tensor,Tensor,Tensor) {
                 let a = try m.combine(g) { b1 * $0 + (1-b1) * $1 }
                 let b = try v.combine(g) { b2 * $0 + (1-b2) * $1 * $1 }
-                let delta = try a.combine(b) {
-                    rate * ($0 / correction1) / (($1 / correction2).squareRoot() + epsilon)
+                let corrected = try b.divided(by: correction2)
+                let delta = try a.divided(by: correction1).combine(corrected) {
+                    rate * $0 / ($1.squareRoot() + epsilon)
                 }
                 return (try p.subtracting(delta), a, b)
             }
@@ -80,8 +84,12 @@ struct Optimizer {
             var m: [LayerParameters] = []
             var v: [LayerParameters] = []
             for i in parameters.indices {
-                let w = try update(parameters[i].weight, gradients[i].weight, first[i].weight, second[i].weight)
-                let b = try update(parameters[i].bias, gradients[i].bias, first[i].bias, second[i].bias)
+                let w = try atLayer(i, "adam.weight") {
+                    try update(parameters[i].weight, gradients[i].weight, first[i].weight, second[i].weight)
+                }
+                let b = try atLayer(i, "adam.bias") {
+                    try update(parameters[i].bias, gradients[i].bias, first[i].bias, second[i].bias)
+                }
                 next.append(LayerParameters(weight: w.0, bias: b.0))
                 m.append(LayerParameters(weight: w.1, bias: b.1))
                 v.append(LayerParameters(weight: w.2, bias: b.2))

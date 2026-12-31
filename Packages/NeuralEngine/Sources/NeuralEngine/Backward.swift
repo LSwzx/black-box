@@ -43,8 +43,12 @@ extension NeuralNetwork {
         var reversed: [LayerGradient] = []
         for i in layers.indices.reversed() {
             let layer = layers[i]
-            let result = try layer.backward(input: trace.activations[i], delta: delta)
-            let weight = try result.gradient.weight.adding(layer.parameters.weight.scaled(by: l2))
+            let result = try atLayer(i, "backward") {
+                try layer.backward(input: trace.activations[i], delta: delta)
+            }
+            let weight = try atLayer(i, "l2") {
+                try result.gradient.weight.adding(layer.parameters.weight.scaled(by: l2))
+            }
             reversed.append(LayerGradient(weight: weight, bias: result.gradient.bias))
             if i > 0 {
                 delta = try layers[i-1].activation.backward(

@@ -1,6 +1,6 @@
 # NeuralEngine 数学与结构设计
 
-阶段二设计稿，尚无实现。本文约定计算语义。[训练系统](TRAINING_SYSTEM_DESIGN.md)定义时间顺序，[测试策略](TESTING_STRATEGY.md)给出可核对的预期值，[接口设计](API_DESIGN.md)约定 Swift 边界。
+阶段二确定计算语义，阶段三已实现 Windows 核心包。本文约定计算语义。[训练系统](TRAINING_SYSTEM_DESIGN.md)定义时间顺序，[测试策略](TESTING_STRATEGY.md)给出可核对的预期值，[接口设计](API_DESIGN.md)约定 Swift 边界。
 
 ## 1. 基线与职责
 

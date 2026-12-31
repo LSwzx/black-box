@@ -74,14 +74,18 @@ struct NeuralNetwork {
     }
 
     func predict(_ features: Tensor) throws -> Tensor {
-        try layers.reduce(features) { try $1.forward($0).output }
+        var a = features
+        for (i, layer) in layers.enumerated() {
+            a = try atLayer(i, "predict") { try layer.forward(a).output }
+        }
+        return a
     }
 
     func forwardForTraining(_ input: Tensor) throws -> (activations: [Tensor], preactivations: [Tensor]) {
         var activations = [input]
         var preactivations: [Tensor] = []
         for (i, layer) in layers.enumerated() {
-            let result = try layer.forward(activations[i])
+            let result = try atLayer(i, "forward") { try layer.forward(activations[i]) }
             preactivations.append(result.z)
             activations.append(result.output)
         }

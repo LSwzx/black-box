@@ -1,6 +1,6 @@
 # Swift 接口与模块边界
 
-阶段二接口草案。下文的 Swift 声明省略函数体、部分初始化器和访问修饰符，仅用于说明签名，不构成可编译源码。计算遵循[引擎设计](NEURAL_ENGINE_DESIGN.md)，提交点遵循[训练系统](TRAINING_SYSTEM_DESIGN.md)，验收见[测试策略](TESTING_STRATEGY.md)。
+阶段三已对照 NeuralEngine 实现修订。其余包仍为草案。下文的 Swift 声明省略函数体、部分初始化器和访问修饰符，仅用于说明签名，不构成可编译源码。计算遵循[引擎设计](NEURAL_ENGINE_DESIGN.md)，提交点遵循[训练系统](TRAINING_SYSTEM_DESIGN.md)，验收见[测试策略](TESTING_STRATEGY.md)。
 
 ## 1. 模块依赖
 
@@ -34,7 +34,7 @@ public enum Shape: Equatable, Codable, Sendable {
 
 public struct Tensor: Sendable, Codable {
     public let shape: Shape
-    private var values: ContiguousArray<Float>
+    private(set) var values: ContiguousArray<Float>
     public init(shape: Shape, values: [Float]) throws
     public func value(at index: Int) throws -> Float
     public func value(row: Int, column: Int) throws -> Float
@@ -66,11 +66,11 @@ public struct Dataset: Sendable {
     public let features: Tensor
     public let targets: Targets
     public let reservedTestIDs: [Int]
-    public let generationState: UInt64
+    public let generationState: UInt64?
 }
 ```
 
-`DatasetIdentity` 包含数据集标识、版本、内容校验值。数据总行数为 N 时，ID、特征行与目标一一对应。官方测试来源通过保留 ID 指定，其他数据可留空。`Batch` 是按同一排列取出的局部特征、目标与 ID。`Tensor` 自定义编码形状与逐元素位模式，解码时重新走维度及有限性检查，不暴露底层可写缓冲区。
+`DatasetIdentity` 包含数据集标识、版本、内容校验值。数据总行数为 N 时，ID、特征行与目标一一对应。官方测试来源通过保留 ID 指定，其他数据可留空。`Batch` 是按同一排列取出的局部特征与目标，ID 保留在当前排列中。`Tensor` 自定义编码形状与逐元素位模式，解码时重新走维度及有限性检查，不暴露底层可写缓冲区。
 
 ### 2.2 计算与优化
 
@@ -90,8 +90,7 @@ enum LossFunction {
 }
 
 struct Layer {
-    var weight: Tensor
-    var bias: Tensor
+    var parameters: LayerParameters
     let activation: Activation
     func forward(_ input: Tensor) throws -> (z: Tensor, output: Tensor)
     func backward(input: Tensor, delta: Tensor) throws
@@ -100,10 +99,10 @@ struct Layer {
 
 struct NeuralNetwork {
     private(set) var layers: [Layer]
-    let task: LearningTask
+    let config: NetworkConfig
     func predict(_ features: Tensor) throws -> Tensor
     func lossAndGradients(_ batch: Batch, l2: Float) throws -> BatchResult
-    mutating func replaceParameters(_ parameters: [LayerParameters]) throws
+    init(config: NetworkConfig, parameters: [LayerParameters]) throws
 }
 
 public enum OptimizerConfig: Codable, Sendable {
@@ -116,10 +115,10 @@ public enum OptimizerState: Codable, Sendable {
 }
 struct Optimizer {
     let config: OptimizerConfig
-    private(set) var state: OptimizerState
+    let state: OptimizerState
     func proposedUpdate(parameters: [LayerParameters], gradients: [LayerGradient])
         throws -> (parameters: [LayerParameters], state: OptimizerState)
-    init(config: OptimizerConfig, restoring state: OptimizerState) throws
+    init(config: OptimizerConfig, parameters: [LayerParameters], restoring: OptimizerState? = nil, step: UInt64 = 0) throws
 }
 ```
 
@@ -204,7 +203,12 @@ public enum TrainingEvent: Sendable {
     case epochCompleted(TrainingMetrics)
 }
 public struct Trainer {
-    public private(set) var cursor: TrainingCursor
+    public internal(set) var cursor: TrainingCursor
+    public internal(set) var history: [TrainingMetrics]
+    public private(set) var control: TrainingControl
+    public mutating func pause() throws
+    public mutating func resume() throws
+    public mutating func cancel() throws
     public init(config: TrainingConfig, dataset: Dataset) throws
     public init(restoring snapshot: TrainingSnapshot, dataset: Dataset) throws
     public mutating func advance() throws -> TrainingEvent
@@ -230,7 +234,7 @@ let nextEvent = try resumed.advance()
 
 该示例只展示两次连续推进的关系。实际恢复先由实验仓库验证完整记录与数据身份。外层完成所有权转移后释放旧 Trainer，禁止继续推进旧实例。引擎不提供从 `ModelSnapshot` 单独恢复的初始化器。
 
-数据生成与训练共用 NeuralEngine 公开的固定版本随机数值类型 `RandomStream`。外层通过 `RandomStream.generation(seed:)` 取得第一条流，生成结束将其状态写入 `Dataset.generationState`。Trainer 只从主种子派生其余三条初始流，并把收到的生成流状态纳入快照。恢复时读取快照中的四条流，不再推进主发生器。
+数据生成与训练共用 NeuralEngine 公开的固定版本随机数值类型 `RandomStream`。外层通过 `RandomStream.generation(seed:)` 取得第一条流，生成结束将其状态写入 `Dataset.generationState`。Trainer 只从主种子派生其余三条初始流，并把收到的生成流状态纳入快照。恢复时先用临时流重建划分并复核排列，再装入快照四条流，不额外消费恢复后的随机数。
 
 ## 3. 实验服务与只读诊断
 
@@ -268,6 +272,13 @@ public protocol TrainingService: Sendable {
 
 Windows 核心只使用 Swift 标准库、跨平台 Foundation 和包内 Swift Testing。先用微型用例验证 Float 的 `exp`、`log`、`log1p`、`tanh`、幂运算及 JSON 位模式往返。如某个数学重载不可用，在包内单一数学文件封装对应平台 C 运行库的单精度函数，保持公式一致。文件路径由调用方传入，用文件 URL 拼接。不能假设 Windows 文件替换与 Apple 平台行为相同，按训练文档的故障恢复规则验证。
 
-本机此前只验证过临时 Swift 包的构建与测试，尚未编译上述接口。若 SwiftPM 默认构建出现锁冲突，先等待同目录构建退出，再使用独立 `--scratch-path`。本机可用 `swift test --build-system native` 做对照。无需 Xcode、SwiftUI、CoreML 或第三方训练框架。
+Windows 核心包的实际构建记录见 [AI 使用记录](AI_USAGE_LOG.md)。若 SwiftPM 默认构建出现锁冲突，先等待同目录构建退出，再使用独立 `--scratch-path`。本机可用 `swift test --build-system native` 做对照。无需 Xcode、SwiftUI、CoreML 或第三方训练框架。
 
 Mac 阶段才由 SwiftUI 的主 Actor 视图模型消费节流事件。可选 Accelerate 仅在 Apple 适配文件替换矩阵乘法等底层算子，保留纯 Swift 路径和相同形状、错误、梯度及测试契约。Windows 阶段不创建适配文件或链接 Apple 框架。
+
+## 5. 阶段三修订说明
+
+- 旧优化器恢复签名缺少网络形状与已提交步数，无法验证矩和步号。新签名同时接收参数及步数。网络按候选参数构造新值，验证后整体替换，以免逐层写入造成部分更新。
+- 固定资源不涉及生成随机数，Dataset 的 generationState 可为空，此时使用种子派生的初始状态。数据校验按输入行序计算，续训需保持原始行序。模型输入只接受未标准化的原始特征。
+- 当前没有 ExperimentCore，Trainer 提供同步暂停、继续与取消入口，调用者在两次推进之间控制。恢复新实例默认可运行，控制状态不进入快照。稍后由实验服务保存取消标记、调度和持久化，禁止用已取消记录自动续训。
+- Windows 默认构建器在复制测试资源时曾在包根遗留重复文件，测试改用源文件相对路径定位 Tests/Fixtures。库产品无资源和网络依赖。

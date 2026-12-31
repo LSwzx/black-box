@@ -117,6 +117,17 @@ public struct Trainer {
 
     public mutating func advance() throws -> TrainingEvent {
         guard control == .active else { throw EngineError.invalidPhase }
+        do { return try advanceOneChunk() }
+        catch EngineError.layerFailure(let index, let operation) {
+            throw EngineError.numericalFailure(epoch: cursor.epoch, offset: cursor.nextOffset,
+                                               layer: index, operation: operation)
+        } catch EngineError.nonFinite(let operation) {
+            throw EngineError.numericalFailure(epoch: cursor.epoch, offset: cursor.nextOffset,
+                                               layer: nil, operation: operation)
+        }
+    }
+
+    private mutating func advanceOneChunk() throws -> TrainingEvent {
         switch cursor.phase {
         case .completed: throw EngineError.invalidPhase
         case .evaluating: return try evaluateChunk()

@@ -1,0 +1,132 @@
+public struct ModelSnapshot: Sendable, Codable, Equatable {
+    public let version: Int
+    public let network: NetworkConfig
+    public let parameters: [LayerParameters]
+    public let preprocessing: Preprocessing
+
+    func restoredNetwork() throws -> NeuralNetwork {
+        guard version == 1 else { throw EngineError.invalidSnapshot("modelVersion") }
+        return try NeuralNetwork(config: network, parameters: parameters)
+    }
+
+    public func predict(_ rawFeatures: Tensor) throws -> Tensor {
+        try restoredNetwork().predict(preprocessing.apply(rawFeatures))
+    }
+}
+
+public struct TrainingSnapshot: Sendable, Codable, Equatable {
+    public let version: Int
+    public let config: TrainingConfig
+    public let model: ModelSnapshot
+    public let optimizer: OptimizerState
+    public let cursor: TrainingCursor
+    public let dataset: DatasetIdentity
+    public let partitions: Partitions
+    public let permutation: [Int]
+    public let random: RandomState
+    public let history: [TrainingMetrics]
+}
+
+extension RandomStream {
+    public init(from decoder: Decoder) throws {
+        let hex = try decoder.singleValueContainer().decode(String.self)
+        guard let value = UInt64(hex, radix: 16) else { throw EngineError.invalidSnapshot("random") }
+        self.init(value)
+    }
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(String(state, radix: 16))
+    }
+}
+
+extension SplitMetrics {
+    fileprivate func validate(_ task: LearningTask, expected: Int) throws {
+        guard count == expected, dataLoss.isFinite, dataLoss >= 0 else {
+            throw EngineError.invalidSnapshot("metrics")
+        }
+        switch taskMetrics {
+        case .regression(let mae):
+            guard task == .sine, mae.isFinite, mae >= 0 else { throw EngineError.invalidSnapshot("mae") }
+        case .classification(let accuracy, let matrix):
+            let size = task == .mnist ? 10 : 2
+            guard task != .sine, matrix.count == size, matrix.allSatisfy({ $0.count == size })
+            else { throw EngineError.invalidSnapshot("confusion") }
+            var remaining = count
+            var correct = 0
+            for i in 0..<size {
+                for j in 0..<size {
+                    let n = matrix[i][j]
+                    guard n >= 0 && n <= remaining else { throw EngineError.invalidSnapshot("classCount") }
+                    remaining -= n
+                    if i == j { correct += n }
+                }
+            }
+            guard remaining == 0, accuracy == Float(correct)/Float(count)
+            else { throw EngineError.invalidSnapshot("accuracy") }
+        }
+    }
+}
+
+extension Trainer {
+    public func modelSnapshot() -> ModelSnapshot {
+        ModelSnapshot(version: 1, network: config.network, parameters: network.parameters,
+                      preprocessing: preprocessing)
+    }
+
+    public func trainingSnapshot() -> TrainingSnapshot {
+        TrainingSnapshot(version: 1, config: config, model: modelSnapshot(), optimizer: optimizer.state,
+                         cursor: cursor, dataset: dataset.identity, partitions: partitions,
+                         permutation: permutation, random: random, history: history)
+    }
+
+    public init(restoring saved: TrainingSnapshot, dataset: Dataset) throws {
+        guard saved.version == 1, saved.dataset == dataset.identity,
+              saved.model.network == saved.config.network, saved.random.version == 1
+        else { throw EngineError.invalidSnapshot("identity") }
+
+        // 从原始数据重建只读派生量，验证数据划分和预处理。不会执行训练更新。
+        try self.init(config: saved.config, dataset: dataset)
+        guard saved.partitions == partitions, saved.model.preprocessing == preprocessing
+        else { throw EngineError.invalidSnapshot("partitions") }
+        let n = partitions.training.count
+        let k = config.batchSize
+        let steps = 1 + (n-1)/k
+        let c = saved.cursor
+        guard (1...config.epochs).contains(c.epoch),
+              saved.history.count == (c.phase == .completed ? c.epoch : c.epoch-1),
+              c.phase != .completed || c.epoch == config.epochs,
+              (0...n).contains(c.nextOffset),
+              c.phase == .training ? (c.nextOffset < n && c.nextOffset % k == 0) : c.nextOffset == n
+        else { throw EngineError.invalidSnapshot("cursor") }
+        let completedSteps = c.nextOffset == n ? steps : c.nextOffset / k
+        guard c.step == UInt64((c.epoch-1)*steps + completedSteps)
+        else { throw EngineError.invalidSnapshot("step") }
+
+        for (i, record) in saved.history.enumerated() {
+            guard record.epoch == i+1, record.step == UInt64((i+1)*steps),
+                  record.regularizationLoss.isFinite, record.regularizationLoss >= 0
+            else { throw EngineError.invalidSnapshot("history") }
+            try record.training.validate(config.network.task, expected: n)
+            try record.validation.validate(config.network.task, expected: partitions.validation.count)
+        }
+
+        // 在临时流上复核排列与状态，避免错误游标静默改变下一个批次。
+        var check = random
+        var order = permutation
+        for _ in 1..<c.epoch {
+            order = partitions.training
+            check.shuffle.shuffle(&order)
+        }
+        guard saved.random == check, saved.permutation == order else {
+            throw EngineError.invalidSnapshot("shuffle")
+        }
+        network = try saved.model.restoredNetwork()
+        optimizer = try Optimizer(config: config.optimizer, parameters: network.parameters,
+                                  restoring: saved.optimizer, step: c.step)
+        cursor = c
+        history = saved.history
+        permutation = saved.permutation
+        random = saved.random
+        // evaluating 时只清空评估累加器，末批已经提交，不重复更新。
+    }
+}
