@@ -1,0 +1,2648 @@
+{
+  "classCounts" : [
+    34,
+    38
+  ],
+  "config" : {
+    "dataset" : "noisyPoints",
+    "training" : {
+      "batchSize" : 8,
+      "epochs" : 60,
+      "l2" : 0,
+      "network" : {
+        "hidden" : [
+          {
+            "activation" : "relu",
+            "width" : 48
+          },
+          {
+            "activation" : "relu",
+            "width" : 48
+          }
+        ],
+        "task" : "binaryPoints"
+      },
+      "optimizer" : {
+        "adam" : {
+          "beta1" : 0.9,
+          "beta2" : 0.999,
+          "epsilon" : 1e-08,
+          "learningRate" : 0.01
+        }
+      },
+      "seed" : 42,
+      "split" : {
+        "test" : 0.15,
+        "validation" : 0.15
+      }
+    }
+  },
+  "created" : 820415455.4180603,
+  "cursor" : {
+    "epoch" : 60,
+    "nextOffset" : 72,
+    "phase" : "completed",
+    "step" : 540
+  },
+  "dataset" : {
+    "checksum" : "42571dc1a32b0322",
+    "name" : "noisyPoints",
+    "version" : 1
+  },
+  "environment" : {
+    "architecture" : "x86_64",
+    "compilerFamily" : "6.4",
+    "engineVersion" : 1,
+    "mode" : "release",
+    "system" : "Windows 11 (build 26300)"
+  },
+  "history" : [
+    {
+      "epoch" : 1,
+      "regularizationLoss" : 0,
+      "step" : 9,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.5546322,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.7361111,
+            "confusion" : [
+              [
+                24,
+                10
+              ],
+              [
+                9,
+                29
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.58085877,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.78571427,
+            "confusion" : [
+              [
+                6,
+                1
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 2,
+      "regularizationLoss" : 0,
+      "step" : 18,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.53028935,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8055556,
+            "confusion" : [
+              [
+                26,
+                8
+              ],
+              [
+                6,
+                32
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.57505465,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.78571427,
+            "confusion" : [
+              [
+                6,
+                1
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 3,
+      "regularizationLoss" : 0,
+      "step" : 27,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.5427121,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.75,
+            "confusion" : [
+              [
+                23,
+                11
+              ],
+              [
+                7,
+                31
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.71197754,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.64285713,
+            "confusion" : [
+              [
+                4,
+                3
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 4,
+      "regularizationLoss" : 0,
+      "step" : 36,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.53104943,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8055556,
+            "confusion" : [
+              [
+                29,
+                5
+              ],
+              [
+                9,
+                29
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.61517864,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 5,
+      "regularizationLoss" : 0,
+      "step" : 45,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.5304034,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.7916667,
+            "confusion" : [
+              [
+                23,
+                11
+              ],
+              [
+                4,
+                34
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.4841761,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.78571427,
+            "confusion" : [
+              [
+                6,
+                1
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 6,
+      "regularizationLoss" : 0,
+      "step" : 54,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.49923956,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.7777778,
+            "confusion" : [
+              [
+                26,
+                8
+              ],
+              [
+                8,
+                30
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.5468095,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 7,
+      "regularizationLoss" : 0,
+      "step" : 63,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.49143463,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.7777778,
+            "confusion" : [
+              [
+                24,
+                10
+              ],
+              [
+                6,
+                32
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.5301131,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 8,
+      "regularizationLoss" : 0,
+      "step" : 72,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.49148226,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8194444,
+            "confusion" : [
+              [
+                28,
+                6
+              ],
+              [
+                7,
+                31
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.5749928,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 9,
+      "regularizationLoss" : 0,
+      "step" : 81,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.4907794,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.7916667,
+            "confusion" : [
+              [
+                23,
+                11
+              ],
+              [
+                4,
+                34
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.50646216,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 10,
+      "regularizationLoss" : 0,
+      "step" : 90,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.4872285,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.75,
+            "confusion" : [
+              [
+                26,
+                8
+              ],
+              [
+                10,
+                28
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.5063032,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 11,
+      "regularizationLoss" : 0,
+      "step" : 99,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.4790154,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8055556,
+            "confusion" : [
+              [
+                27,
+                7
+              ],
+              [
+                7,
+                31
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.5676882,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 12,
+      "regularizationLoss" : 0,
+      "step" : 108,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.47967517,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.7638889,
+            "confusion" : [
+              [
+                27,
+                7
+              ],
+              [
+                10,
+                28
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.53704,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 13,
+      "regularizationLoss" : 0,
+      "step" : 117,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.4701483,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.7777778,
+            "confusion" : [
+              [
+                24,
+                10
+              ],
+              [
+                6,
+                32
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.51450986,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 14,
+      "regularizationLoss" : 0,
+      "step" : 126,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.4612943,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.7916667,
+            "confusion" : [
+              [
+                26,
+                8
+              ],
+              [
+                7,
+                31
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.53346604,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 15,
+      "regularizationLoss" : 0,
+      "step" : 135,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.47580656,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8333333,
+            "confusion" : [
+              [
+                29,
+                5
+              ],
+              [
+                7,
+                31
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.60999,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 16,
+      "regularizationLoss" : 0,
+      "step" : 144,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.46651447,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8055556,
+            "confusion" : [
+              [
+                23,
+                11
+              ],
+              [
+                3,
+                35
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.48959333,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 17,
+      "regularizationLoss" : 0,
+      "step" : 153,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.45079094,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8055556,
+            "confusion" : [
+              [
+                25,
+                9
+              ],
+              [
+                5,
+                33
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.50340486,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 18,
+      "regularizationLoss" : 0,
+      "step" : 162,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.45172167,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8333333,
+            "confusion" : [
+              [
+                29,
+                5
+              ],
+              [
+                7,
+                31
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.6016888,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 19,
+      "regularizationLoss" : 0,
+      "step" : 171,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.43875253,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8194444,
+            "confusion" : [
+              [
+                27,
+                7
+              ],
+              [
+                6,
+                32
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.5063606,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 20,
+      "regularizationLoss" : 0,
+      "step" : 180,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.45385244,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.7777778,
+            "confusion" : [
+              [
+                27,
+                7
+              ],
+              [
+                9,
+                29
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.51205504,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.78571427,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                3,
+                4
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 21,
+      "regularizationLoss" : 0,
+      "step" : 189,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.4381304,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.7916667,
+            "confusion" : [
+              [
+                24,
+                10
+              ],
+              [
+                5,
+                33
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.52691567,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 22,
+      "regularizationLoss" : 0,
+      "step" : 198,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.4473364,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8333333,
+            "confusion" : [
+              [
+                29,
+                5
+              ],
+              [
+                7,
+                31
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.63969576,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 23,
+      "regularizationLoss" : 0,
+      "step" : 207,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.43205062,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.7777778,
+            "confusion" : [
+              [
+                27,
+                7
+              ],
+              [
+                9,
+                29
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.56088525,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 24,
+      "regularizationLoss" : 0,
+      "step" : 216,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.43384635,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8055556,
+            "confusion" : [
+              [
+                24,
+                10
+              ],
+              [
+                4,
+                34
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.4911925,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 25,
+      "regularizationLoss" : 0,
+      "step" : 225,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.42547634,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.7361111,
+            "confusion" : [
+              [
+                24,
+                10
+              ],
+              [
+                9,
+                29
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.5221783,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 26,
+      "regularizationLoss" : 0,
+      "step" : 234,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.41521218,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8333333,
+            "confusion" : [
+              [
+                28,
+                6
+              ],
+              [
+                6,
+                32
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.5603839,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.78571427,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                3,
+                4
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 27,
+      "regularizationLoss" : 0,
+      "step" : 243,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.4050488,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.7916667,
+            "confusion" : [
+              [
+                24,
+                10
+              ],
+              [
+                5,
+                33
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.5249269,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 28,
+      "regularizationLoss" : 0,
+      "step" : 252,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.40473574,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8333333,
+            "confusion" : [
+              [
+                27,
+                7
+              ],
+              [
+                5,
+                33
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.5394415,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 29,
+      "regularizationLoss" : 0,
+      "step" : 261,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.40615672,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8333333,
+            "confusion" : [
+              [
+                28,
+                6
+              ],
+              [
+                6,
+                32
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.5841308,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.78571427,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                3,
+                4
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 30,
+      "regularizationLoss" : 0,
+      "step" : 270,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.403211,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8055556,
+            "confusion" : [
+              [
+                27,
+                7
+              ],
+              [
+                7,
+                31
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.50915056,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 31,
+      "regularizationLoss" : 0,
+      "step" : 279,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.3974265,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8194444,
+            "confusion" : [
+              [
+                27,
+                7
+              ],
+              [
+                6,
+                32
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.5395817,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.78571427,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                3,
+                4
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 32,
+      "regularizationLoss" : 0,
+      "step" : 288,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.39499447,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8611111,
+            "confusion" : [
+              [
+                27,
+                7
+              ],
+              [
+                3,
+                35
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.48584154,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 33,
+      "regularizationLoss" : 0,
+      "step" : 297,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.38701636,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8333333,
+            "confusion" : [
+              [
+                29,
+                5
+              ],
+              [
+                7,
+                31
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.5671864,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 34,
+      "regularizationLoss" : 0,
+      "step" : 306,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.38226026,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.7777778,
+            "confusion" : [
+              [
+                24,
+                10
+              ],
+              [
+                6,
+                32
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.47034827,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 35,
+      "regularizationLoss" : 0,
+      "step" : 315,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.37328947,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8472222,
+            "confusion" : [
+              [
+                30,
+                4
+              ],
+              [
+                7,
+                31
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.52692825,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.78571427,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                3,
+                4
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 36,
+      "regularizationLoss" : 0,
+      "step" : 324,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.37433347,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8194444,
+            "confusion" : [
+              [
+                26,
+                8
+              ],
+              [
+                5,
+                33
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.52073663,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 37,
+      "regularizationLoss" : 0,
+      "step" : 333,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.36500108,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8333333,
+            "confusion" : [
+              [
+                28,
+                6
+              ],
+              [
+                6,
+                32
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.5099288,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 38,
+      "regularizationLoss" : 0,
+      "step" : 342,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.3588665,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8333333,
+            "confusion" : [
+              [
+                28,
+                6
+              ],
+              [
+                6,
+                32
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.506104,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 39,
+      "regularizationLoss" : 0,
+      "step" : 351,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.36466366,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8194444,
+            "confusion" : [
+              [
+                28,
+                6
+              ],
+              [
+                7,
+                31
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.5709868,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 40,
+      "regularizationLoss" : 0,
+      "step" : 360,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.3740385,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8472222,
+            "confusion" : [
+              [
+                28,
+                6
+              ],
+              [
+                5,
+                33
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.5544869,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 41,
+      "regularizationLoss" : 0,
+      "step" : 369,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.36628273,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8055556,
+            "confusion" : [
+              [
+                26,
+                8
+              ],
+              [
+                6,
+                32
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.56738,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.78571427,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                3,
+                4
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 42,
+      "regularizationLoss" : 0,
+      "step" : 378,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.36555773,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.7777778,
+            "confusion" : [
+              [
+                27,
+                7
+              ],
+              [
+                9,
+                29
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.57863104,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 43,
+      "regularizationLoss" : 0,
+      "step" : 387,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.34870243,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8333333,
+            "confusion" : [
+              [
+                28,
+                6
+              ],
+              [
+                6,
+                32
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.5321948,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 44,
+      "regularizationLoss" : 0,
+      "step" : 396,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.3655653,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8194444,
+            "confusion" : [
+              [
+                27,
+                7
+              ],
+              [
+                6,
+                32
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.5971435,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.71428573,
+            "confusion" : [
+              [
+                6,
+                1
+              ],
+              [
+                3,
+                4
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 45,
+      "regularizationLoss" : 0,
+      "step" : 405,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.3524814,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.7916667,
+            "confusion" : [
+              [
+                27,
+                7
+              ],
+              [
+                8,
+                30
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.5528417,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 46,
+      "regularizationLoss" : 0,
+      "step" : 414,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.33986828,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8333333,
+            "confusion" : [
+              [
+                28,
+                6
+              ],
+              [
+                6,
+                32
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.56094825,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.78571427,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                3,
+                4
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 47,
+      "regularizationLoss" : 0,
+      "step" : 423,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.33880296,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8611111,
+            "confusion" : [
+              [
+                30,
+                4
+              ],
+              [
+                6,
+                32
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.5845353,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.78571427,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                3,
+                4
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 48,
+      "regularizationLoss" : 0,
+      "step" : 432,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.34355175,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8055556,
+            "confusion" : [
+              [
+                29,
+                5
+              ],
+              [
+                9,
+                29
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.6403693,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 49,
+      "regularizationLoss" : 0,
+      "step" : 441,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.35562024,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8055556,
+            "confusion" : [
+              [
+                24,
+                10
+              ],
+              [
+                4,
+                34
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.541008,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.78571427,
+            "confusion" : [
+              [
+                6,
+                1
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 50,
+      "regularizationLoss" : 0,
+      "step" : 450,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.3702945,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8194444,
+            "confusion" : [
+              [
+                33,
+                1
+              ],
+              [
+                12,
+                26
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.68042076,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.78571427,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                3,
+                4
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 51,
+      "regularizationLoss" : 0,
+      "step" : 459,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.35271925,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8333333,
+            "confusion" : [
+              [
+                26,
+                8
+              ],
+              [
+                4,
+                34
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.5479595,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 52,
+      "regularizationLoss" : 0,
+      "step" : 468,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.31937766,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8333333,
+            "confusion" : [
+              [
+                28,
+                6
+              ],
+              [
+                6,
+                32
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.5689844,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 53,
+      "regularizationLoss" : 0,
+      "step" : 477,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.31862313,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8888889,
+            "confusion" : [
+              [
+                32,
+                2
+              ],
+              [
+                6,
+                32
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.59480155,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 54,
+      "regularizationLoss" : 0,
+      "step" : 486,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.31609046,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8055556,
+            "confusion" : [
+              [
+                26,
+                8
+              ],
+              [
+                6,
+                32
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.5335298,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 55,
+      "regularizationLoss" : 0,
+      "step" : 495,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.31581724,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8194444,
+            "confusion" : [
+              [
+                29,
+                5
+              ],
+              [
+                8,
+                30
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.63802713,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 56,
+      "regularizationLoss" : 0,
+      "step" : 504,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.31520605,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8472222,
+            "confusion" : [
+              [
+                29,
+                5
+              ],
+              [
+                6,
+                32
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.5791602,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 57,
+      "regularizationLoss" : 0,
+      "step" : 513,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.31466436,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8611111,
+            "confusion" : [
+              [
+                28,
+                6
+              ],
+              [
+                4,
+                34
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.6098795,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 58,
+      "regularizationLoss" : 0,
+      "step" : 522,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.3363046,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8055556,
+            "confusion" : [
+              [
+                29,
+                5
+              ],
+              [
+                9,
+                29
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.6535867,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.85714287,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                5
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 59,
+      "regularizationLoss" : 0,
+      "step" : 531,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.40791833,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.7777778,
+            "confusion" : [
+              [
+                24,
+                10
+              ],
+              [
+                6,
+                32
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.6913859,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.78571427,
+            "confusion" : [
+              [
+                5,
+                2
+              ],
+              [
+                1,
+                6
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "epoch" : 60,
+      "regularizationLoss" : 0,
+      "step" : 540,
+      "training" : {
+        "count" : 72,
+        "dataLoss" : 0.33700383,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.8333333,
+            "confusion" : [
+              [
+                33,
+                1
+              ],
+              [
+                11,
+                27
+              ]
+            ]
+          }
+        }
+      },
+      "validation" : {
+        "count" : 14,
+        "dataLoss" : 0.7061996,
+        "taskMetrics" : {
+          "classification" : {
+            "accuracy" : 0.78571427,
+            "confusion" : [
+              [
+                7,
+                0
+              ],
+              [
+                3,
+                4
+              ]
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "id" : "5D440B4F-0476-4E3C-A95F-71B63F2EBDD0",
+  "initialFingerprint" : "4b302ab72186c7d2",
+  "loss" : "binaryLogits",
+  "name" : "Noisy Points",
+  "seconds" : 0.18612450000000016,
+  "status" : "completed",
+  "version" : 1
+}

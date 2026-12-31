@@ -24,6 +24,25 @@ public actor ExperimentManager {
         return entry.record.id
     }
 
+    /// 显式导入真实完成的示例。相同 ID 已存在时保留用户的重命名。
+    public func importCompletedDemo() throws -> UUID {
+        guard let root = Bundle.module.url(forResource: "Demo", withExtension: nil, subdirectory: "Samples")
+        else { throw ExperimentError.missingResource }
+        let source = try Repository(store: FileStore(root: root))
+        let ids = try source.store.list()
+        guard ids.count == 1, let id = ids.first else { throw ExperimentError.inconsistentRecord }
+        var sample = try source.load(id)
+        guard sample.record.status == .completed, sample.record.config.dataset == .noisyPoints
+        else { throw ExperimentError.incomplete }
+        if try repository.store.list().contains(id) {
+            _ = try repository.load(id)
+        } else {
+            sample.revision = 0
+            try repository.save(&sample)
+        }
+        return id
+    }
+
     public func detail(_ id: UUID) throws -> ExperimentRecord {
         if let session = active, session.entry.record.id == id {
             var result = session.entry.record
