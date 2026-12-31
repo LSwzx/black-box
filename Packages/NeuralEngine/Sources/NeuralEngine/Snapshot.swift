@@ -40,7 +40,7 @@ extension RandomStream {
 }
 
 extension SplitMetrics {
-    fileprivate func validate(_ task: LearningTask, expected: Int) throws {
+    fileprivate func validate(_ task: LearningTask, expected: Int, frequencies: [Int]) throws {
         guard count == expected, dataLoss.isFinite, dataLoss >= 0 else {
             throw EngineError.invalidSnapshot("metrics")
         }
@@ -54,12 +54,15 @@ extension SplitMetrics {
             var remaining = count
             var correct = 0
             for i in 0..<size {
+                var rowCount = 0
                 for j in 0..<size {
                     let n = matrix[i][j]
                     guard n >= 0 && n <= remaining else { throw EngineError.invalidSnapshot("classCount") }
                     remaining -= n
+                    rowCount += n
                     if i == j { correct += n }
                 }
+                guard rowCount == frequencies[i] else { throw EngineError.invalidSnapshot("classFrequency") }
             }
             guard remaining == 0, accuracy == Float(correct)/Float(count)
             else { throw EngineError.invalidSnapshot("accuracy") }
@@ -102,12 +105,27 @@ extension Trainer {
         guard c.step == UInt64((c.epoch-1)*steps + completedSteps)
         else { throw EngineError.invalidSnapshot("step") }
 
+        if c.step == 0 {
+            guard saved.model.parameters == network.parameters, saved.optimizer == optimizer.state
+            else { throw EngineError.invalidSnapshot("initialState") }
+        }
+        func counts(_ ids: [Int]) -> [Int] {
+            guard case .classes(let labels) = dataset.targets else { return [] }
+            var frequencies = [Int](repeating: 0, count: saved.config.network.task == .mnist ? 10 : 2)
+            for id in ids {
+                if let index = dataset.indices[id] { frequencies[labels[index]] += 1 }
+            }
+            return frequencies
+        }
+        let trainCounts = counts(partitions.training)
+        let validationCounts = counts(partitions.validation)
         for (i, record) in saved.history.enumerated() {
             guard record.epoch == i+1, record.step == UInt64((i+1)*steps),
                   record.regularizationLoss.isFinite, record.regularizationLoss >= 0
             else { throw EngineError.invalidSnapshot("history") }
-            try record.training.validate(config.network.task, expected: n)
-            try record.validation.validate(config.network.task, expected: partitions.validation.count)
+            try record.training.validate(config.network.task, expected: n, frequencies: trainCounts)
+            try record.validation.validate(config.network.task, expected: partitions.validation.count,
+                                           frequencies: validationCounts)
         }
 
         // 在临时流上复核排列与状态，避免错误游标静默改变下一个批次。
