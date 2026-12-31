@@ -2,13 +2,17 @@
 
 > 一个从零实现的小型神经网络实验台：**自己搭、自己跑、自己看，AI 只给建议。**
 
-**当前进度为阶段三。** [NeuralEngine](Packages/NeuralEngine) 已在 Windows Swift 6.4.4 上完成构建和自动化测试。其余三个包、应用界面和诊断功能尚未实现。当前包只用于内部开发。参见[设计](Documentation/NEURAL_ENGINE_DESIGN.md)、[训练流程](Documentation/TRAINING_SYSTEM_DESIGN.md)、[接口](Documentation/API_DESIGN.md)、[测试策略](Documentation/TESTING_STRATEGY.md)和 [AI 辅助与验证记录](Documentation/AI_USAGE_LOG.md)。
+**阶段四已实现四个离线核心包。** Windows 使用 Swift 6.4.4。应用界面和 Apple 平台接入尚未开始。参见[架构](Documentation/ARCHITECTURE.md)、[联合验收](Documentation/INTEGRATION_TEST_REPORT.md)和 [AI 使用记录](Documentation/AI_USAGE_LOG.md)。
 
 在仓库根目录可离线执行以下命令。
 
 ```powershell
 swift build --package-path Packages/NeuralEngine
 swift test --package-path Packages/NeuralEngine
+swift test --package-path Packages/StorageCore
+swift test --package-path Packages/ExperimentCore
+swift test --package-path Packages/ResearchCore
+swift test --package-path Tests/Integration -c release
 ```
 
 ## 项目定位
@@ -45,18 +49,18 @@ black-box/                    # 本仓库根即项目根
 │   └── Researcher/           # 展示诊断、证据与建议
 ├── Packages/                 # 四个本地 Swift Package（纯逻辑，不依赖 UI）
 │   ├── NeuralEngine/         # 神经网络计算、同步训练、指标与快照
-│   ├── ExperimentCore/       # 实验配置、后台任务编排与实验记录（待实现）
+│   ├── ExperimentCore/       # 实验配置、后台任务编排、实验记录与只读摘要
 │   ├── ResearchCore/         # 本地规则/统计诊断，只读（含 Tests/）
-│   └── StorageCore/          # 通用 JSON 文件存储原语（含 Tests/）
+│   └── StorageCore/          # 分代持久化、校验与恢复（含 Tests/）
 ├── Resources/                # 资源与内置示例数据集
 ├── Documentation/            # 架构、路线图、测试策略、环境记录、决策记录
-└── Tests/                    # 应用层测试：App 级集成验收与 Feature 的 ViewModel 单测
+└── Tests/                    # 联合测试与后续应用层测试：App 级集成验收与 Feature 的 ViewModel 单测
 ```
 
 说明：
 
 - [ROADMAP](Documentation/ROADMAP.md) 和初始架构保留为历史规划。阶段三采用 Float，由 NeuralEngine 负责同步训练和指标，先在 Windows 验证核心包，再接入 Apple 平台。
-- 核心包自己的单元测试按 SwiftPM 惯例放在 `Packages/<Name>/Tests/<Name>Tests/`（SwiftPM 要求测试源文件位于包目录内）；根目录 `Tests/` 放应用层测试。原因见 [TESTING.md](Documentation/TESTING.md)。
+- 核心包自己的单元测试按 SwiftPM 惯例放在 `Packages/<Name>/Tests/<Name>Tests/`（SwiftPM 要求测试源文件位于包目录内）；根目录 `Tests/Integration` 放独立验收工程，其余根测试目录留给应用层。原因见 [TESTING.md](Documentation/TESTING.md)。
 
 ## MVP 功能范围
 

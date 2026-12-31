@@ -1,6 +1,6 @@
 # Swift 接口与模块边界
 
-阶段三已对照 NeuralEngine 实现修订。其余包仍为草案。下文的 Swift 声明省略函数体、部分初始化器和访问修饰符，仅用于说明签名，不构成可编译源码。计算遵循[引擎设计](NEURAL_ENGINE_DESIGN.md)，提交点遵循[训练系统](TRAINING_SYSTEM_DESIGN.md)，验收见[测试策略](TESTING_STRATEGY.md)。
+阶段三已对照 NeuralEngine 实现修订。第四阶段已实现的外层服务以 [实验管理](EXPERIMENT_CORE_DESIGN.md)、[存储](STORAGE_CORE_DESIGN.md) 和 [诊断](RESEARCH_CORE_DESIGN.md) 为准。下文的 Swift 声明省略函数体、部分初始化器和访问修饰符，仅用于说明签名，不构成可编译源码。计算遵循[引擎设计](NEURAL_ENGINE_DESIGN.md)，提交点遵循[训练系统](TRAINING_SYSTEM_DESIGN.md)，验收见[测试策略](TESTING_STRATEGY.md)。
 
 ## 1. 模块依赖
 
@@ -236,7 +236,9 @@ let nextEvent = try resumed.advance()
 
 数据生成与训练共用 NeuralEngine 公开的固定版本随机数值类型 `RandomStream`。外层通过 `RandomStream.generation(seed:)` 取得第一条流，生成结束将其状态写入 `Dataset.generationState`。Trainer 只从主种子派生其余三条初始流，并把收到的生成流状态纳入快照。恢复时先用临时流重建划分并复核排列，再装入快照四条流，不额外消费恢复后的随机数。
 
-## 3. 实验服务与只读诊断
+## 3. 实验服务与只读诊断（早期接口草案）
+
+> 阶段四将服务收敛为 ExperimentManager actor，采用 UUID 和 detail 查询进度，保留同步 Trainer。下列协议与进度流为历史提案，未额外实现第二套接口。
 
 仅在需要隔离存储、后台会话与界面测试的地方定义协议。以下协议属于 ExperimentCore，传递外层记录值，不向界面提供可写引擎入口。
 

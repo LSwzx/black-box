@@ -4,7 +4,7 @@
 
 ## 1. 执行范围
 
-NeuralEngine 已有可运行测试。从仓库根执行第一条命令。其余三条仅在对应包建成后使用。
+四个包均已有可运行测试。从仓库根执行以下命令，跨包与跨进程步骤见[联合报告](INTEGRATION_TEST_REPORT.md)。
 
 ```powershell
 swift test --package-path Packages/NeuralEngine
@@ -116,4 +116,4 @@ Windows 先执行全部包测试。Mac 接入后复用相同夹具，先比较�
 
 ### Windows 发布模式的测试发现
 
-本机 Swift 6.4.4 默认发布模式曾发现 0 项测试，即使退出码是 0 也不能验收。在包目录使用 `swift test -c release --build-system native --scratch-path .build/native-release`，并检查 Swift Testing 报告的实际测试数。默认调试模式 `swift test` 已能正常发现 32 项。
+本机 Swift 6.4.4 默认发布模式曾发现 0 项测试，即使退出码是 0 也不能验收。在包目录使用 `swift test -c release --build-system native --scratch-path .build/native-release`，并检查 Swift Testing 报告的实际测试数。阶段四已修正 Windows 测试锚点被优化的问题。默认调试与发布构建均发现 34 项引擎测试，详见[审查报告](STAGE3_AUDIT.md)。

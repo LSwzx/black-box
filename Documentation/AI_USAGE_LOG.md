@@ -48,3 +48,13 @@ swift test -c release --build-system native --scratch-path D:\SwiftDev\BlackBoxN
 在 Packages/NeuralEngine 目录实测 32 项通过、0 项失败，执行用时 0.484 秒，不含编译。三组训练结果与调试构建一致。默认发布构建器漏发现测试的底层原因未确认，验收需同时检查退出状态与测试计数。以上是 Windows 测试耗时，不代表 Apple 设备体验。
 
 干净发布构建另有 WinSDK 的 wchar_t 模块归属警告，编译器自动恢复，未出现项目源码编译错误。
+## 阶段四辅助记录
+
+OpenAI Codex 在负责人给定需求与阶段三源码基础上完成本阶段代码、测试、诊断实验和文档。以下均为 AI 辅助生成或修改的范围。
+
+- 审查 NeuralEngine 的计算、恢复、控制和划分，检查 SwiftPM 生成的运行器、DLL 导入表与测试锚点。修改测试目标清单、Snapshot.swift，新增 AuditTests.swift。阶段三的 Windows 发布模式零测试问题已有针对性修正，详见[审查报告](STAGE3_AUDIT.md)。
+- 编写 StorageCore、ExperimentCore、ExperimentRecords 目标与 ResearchCore 的清单、生产代码和测试。实现分代发布、校验与恢复、异步训练控制、列表与比较、只读诊断规则和证据。规则阈值由 Codex 选择，未由人工或统计研究验证。
+- 复用阶段三已抽取的本地 MNIST 数据，复制到实验包资源目录。Codex 用真实训练命令生成 60 轮 Noisy Points 示例及快照，未手工拟造损失或诊断。新增 Tests/Integration 测试工程和独立进程探针。
+- 更新架构、计划、使用记录、根说明、Git 属性与忽略项，新增阶段三审查、三个模块设计和联合测试报告。自动化构建和测试结果见[联合验收](INTEGRATION_TEST_REPORT.md)。
+
+负责人在上阶段推送前表示已检查。其具体检查范围未记录。本阶段暂无人工逐项复核或本人独立复算记录。自动化输出不代替个人技术理解。建议本人记录对快照边界、数据隔离、规则证据和实际交互的复核与独立改动。

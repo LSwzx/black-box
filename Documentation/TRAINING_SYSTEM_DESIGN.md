@@ -1,6 +1,6 @@
 # 训练系统与实验恢复设计
 
-阶段三已实现 NeuralEngine 同步训练和可编码快照。实验服务、文件存储、诊断与界面仍为后续设计。计算定义见[引擎设计](NEURAL_ENGINE_DESIGN.md)，数据类型见[接口设计](API_DESIGN.md)，故障与恢复验收见[测试策略](TESTING_STRATEGY.md)。
+阶段三已实现 NeuralEngine 同步训练和可编码快照。阶段四实验服务、文件存储与诊断已经落地，外层以[当前架构](ARCHITECTURE.md)为准。界面尚未开发。计算定义见[引擎设计](NEURAL_ENGINE_DESIGN.md)，数据类型见[接口设计](API_DESIGN.md)，故障与恢复验收见[测试策略](TESTING_STRATEGY.md)。
 
 ## 1. 谁推进一次训练
 
@@ -85,6 +85,8 @@
 `ExperimentRecord` 另存实验 ID、名称、状态、完整 `ExperimentConfig`、运行环境、可选最终测试结果和快照。若外层有冗余的历史、配置或步号，读取时必须核对一致。列表按时间和 ID 排序。并排比较先列配置差异，对齐相同轮号。仅在任务、数据、划分与指标口径一致时计算指标差，其他情况标注不可直接比较。
 
 ## 7. 落盘与复现等级
+
+> 阶段四已将下述单文件草案升级为分代 JSON 元数据加二进制快照，兼容与恢复约定见[存储设计](STORAGE_CORE_DESIGN.md)。
 
 沿用 [初始决策 D5](decisions/0001-initial-architecture.md) 的单实验 JSON 信封，含 `schemaVersion`、`kind`、`savedAt`、`record`。ExperimentCore 负责业务校验，StorageCore 负责通用读写。对需逐位恢复的 Float 用 UInt32 位模式编码，UInt64 状态用十六进制字符串，固定矩阵形状和行序。禁止非有限值。先在同目录写临时文件，关闭后回读校验版本、完整性和必填字段，再替换正式文件。替换语义在目标文件系统实测。若无法保证，保留带代号的前一份有效文件，按最高完整代号恢复，忽略临时文件。
 
