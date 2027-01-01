@@ -26,6 +26,8 @@ struct Dashboard: View {
                         }
                         StatusLabel(status: record.status.rawValue)
                         Spacer()
+                        Button("Explore Network", systemImage: Page.explore.icon) { route.show(.explore, experiment: record.id) }
+                            .buttonStyle(.borderedProminent)
                         NavigationLink(value: record.id) {
                             Text("Open experiment")
                         }

@@ -3,6 +3,7 @@ import BlackBoxApplication
 
 enum Page: String, CaseIterable, Identifiable {
     case dashboard = "Dashboard"
+    case explore = "Explore Network"
     case library = "Experiments"
     case builder = "Create Experiment"
     case monitor = "Training Monitor"
@@ -12,8 +13,9 @@ enum Page: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .dashboard: "square.grid.2x2"
+        case .explore: "point.3.connected.trianglepath.dotted"
         case .library: "tray.full"
-        case .builder: "point.3.connected.trianglepath.dotted"
+        case .builder: "plus.square"
         case .monitor: "waveform.path.ecg"
         case .researcher: "sparkles"
         }
@@ -28,7 +30,7 @@ final class Navigation {
 
     func show(_ page: Page, experiment: UUID? = nil) {
         path = []
-        focus = experiment
+        if let experiment { focus = experiment }
         self.page = page
     }
 }
@@ -48,6 +50,7 @@ struct Workspace: View {
                     link(.library).badge(library.rows.count)
                 }
                 Section("Lab") {
+                    link(.explore)
                     link(.builder)
                     link(.monitor)
                     link(.researcher)
@@ -72,6 +75,7 @@ struct Workspace: View {
                         switch route.page {
                         case .dashboard: Dashboard(api: api.experiments)
                         case .library: ExperimentList(language: language)
+                        case .explore: NetworkExplorer(api: api)
                         case .builder: NetworkBuilder(api: api.experiments)
                         case .monitor: TrainingMonitor(api: api.training)
                         case .researcher: ResearcherView(api: api.analysis)
