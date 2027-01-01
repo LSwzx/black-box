@@ -34,6 +34,7 @@ final class Navigation {
 }
 
 struct Workspace: View {
+    @Binding var language: InterfaceLanguage
     @State private var library = Library()
     @State private var route = Navigation()
 
@@ -53,6 +54,8 @@ struct Workspace: View {
                 link(.monitor)
                 link(.researcher)
                 Spacer()
+                LanguagePicker(language: $language, title: language.string("Language"))
+                    .padding(.horizontal, 8)
                 Label("Local workspace", systemImage: "internaldrive")
                     .font(.callout).foregroundStyle(.secondary).padding(10)
             }
@@ -64,13 +67,13 @@ struct Workspace: View {
                     if let error = library.error {
                         ContentUnavailableView {
                             Label("Library unavailable", systemImage: "externaldrive.badge.exclamationmark")
-                        } description: { Text(error) } actions: {
+                        } description: { Text(LocalizedStringKey(error)) } actions: {
                             Button("Try Again") { Task { await library.refresh() } }
                         }
                     } else if let api = library.api {
                         switch route.page {
                         case .dashboard: Dashboard(api: api.experiments)
-                        case .library: ExperimentList()
+                        case .library: ExperimentList(language: language)
                         case .builder: NetworkBuilder(api: api.experiments)
                         case .monitor: TrainingMonitor(api: api.training)
                         case .researcher: ResearcherView(api: api.analysis)
@@ -79,7 +82,7 @@ struct Workspace: View {
                         ProgressView("Opening your experiments…")
                     }
                 }
-                .navigationTitle(route.page.rawValue)
+                .navigationTitle(language.string(route.page.rawValue))
                 .navigationDestination(for: UUID.self) { id in
                     if let api = library.api {
                         ExperimentDetail(id: id, api: api.experiments)
@@ -101,7 +104,7 @@ struct Workspace: View {
         .task { await library.refresh() }
     }
 
-    private func groupTitle(_ title: String) -> some View {
+    private func groupTitle(_ title: LocalizedStringKey) -> some View {
         Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
             .padding(.leading, 10).padding(.bottom, 3)
     }
@@ -112,7 +115,7 @@ struct Workspace: View {
             HStack(spacing: 9) {
                 Image(systemName: page.icon).frame(width: 18)
                     .foregroundStyle(selected ? Color.white : Color.accentColor)
-                Text(page.rawValue).lineLimit(1)
+                Text(LocalizedStringKey(page.rawValue)).lineLimit(1)
                 Spacer(minLength: 0)
                 if page == .library {
                     Text(String(library.rows.count)).font(.caption.monospacedDigit())

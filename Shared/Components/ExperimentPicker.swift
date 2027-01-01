@@ -5,7 +5,7 @@ struct ExperimentPicker<Content: View>: View {
     @Binding var selection: UUID?
     @Environment(Library.self) private var library
     @Environment(Navigation.self) private var route
-    let title: String
+    let title: LocalizedStringKey
     @ViewBuilder let content: (UUID) -> Content
 
     var body: some View {
@@ -18,7 +18,7 @@ struct ExperimentPicker<Content: View>: View {
                 } else {
                     Picker("Experiment", selection: Binding(get: { selection ?? rows[0].id }, set: { selection = $0 })) {
                         ForEach(rows, id: \.id) { row in
-                            Text(row.name ?? "Untitled").tag(row.id)
+                            (row.name.map { Text(verbatim: $0) } ?? Text("Untitled")).tag(row.id)
                         }
                     }.controlSize(.large).frame(maxWidth: 440, alignment: .leading)
                     if let selection { content(selection) }

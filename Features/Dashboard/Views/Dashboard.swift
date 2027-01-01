@@ -14,19 +14,22 @@ struct Dashboard: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text("Black Box").font(.system(size: 32, weight: .bold))
                     Spacer()
-                    Text(library.rows.count == 1 ? "1 local experiment" : "\(library.rows.count) local experiments")
-                        .foregroundStyle(.secondary)
+                    Group {
+                        if library.rows.count == 1 { Text("1 local experiment") }
+                        else { Text("\(library.rows.count) local experiments") }
+                    }
+                    .foregroundStyle(.secondary)
                 }
                 if let latest = model.latest {
                     NetworkPanel(widths: latest.config.widths) {
                         VStack(alignment: .leading, spacing: 13) {
                             HStack(spacing: 9) {
-                                Text(latest.id == library.exampleID ? "Bundled example" : "Latest experiment")
+                                Text(latest.id == library.exampleID ? LocalizedStringKey("Bundled example") : "Latest experiment")
                                     .overline().foregroundStyle(.white.opacity(0.7))
                                 StatusLabel(status: latest.status.rawValue)
                             }
                             Text(latest.name).font(.system(size: 28, weight: .semibold)).lineLimit(2)
-                            Text("\(latest.history.count) of \(latest.config.training.epochs) epochs   ·   \(latest.optimizerTitle)")
+                            Text("\(latest.history.count) of \(latest.config.training.epochs) epochs   ·   \(Text(LocalizedStringKey(latest.optimizerTitle)))")
                                 .foregroundStyle(.white.opacity(0.76))
                             NavigationLink(value: latest.id) {
                                 Label("Open experiment", systemImage: "arrow.right")
@@ -39,7 +42,7 @@ struct Dashboard: View {
                     }
                 } else if model.failed || latestID == nil {
                     ContentUnavailableView {
-                        Label(model.failed ? "Experiment unavailable" : "Start an experiment", systemImage: "square.stack.3d.up")
+                        Label(model.failed ? LocalizedStringKey("Experiment unavailable") : "Start an experiment", systemImage: "square.stack.3d.up")
                     } actions: {
                         Button("New Experiment") { route.show(.builder) }
                     }.frame(minHeight: 210).surface()

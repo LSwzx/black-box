@@ -57,7 +57,7 @@ struct NetworkSketch: View {
                 context.draw(label, at: CGPoint(x: 23 + CGFloat(index) * step, y: size.height - 8))
             }
         }
-        .accessibilityLabel("Network layer sizes, " + widths.map(String.init).joined(separator: ", "))
+        .accessibilityLabel("Network layer sizes, \(widths.map(String.init).joined(separator: ", "))")
     }
 }
 

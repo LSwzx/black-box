@@ -4,6 +4,8 @@
 
 **阶段五已建立 macOS 原生实验台。** 在 Xcode 27 中打开 [BlackBox.xcodeproj](BlackBox.xcodeproj)，选择 BlackBox 方案和 My Mac，按 ⌘R 运行。最低系统为 macOS 14。首次创建实验库时自动导入随应用提供的真实已完成实验 Noisy Points。
 
+首次启动默认显示英文。在侧栏左下角的 **Language** 或菜单栏的 **Black Box → Language / 语言 / 語言** 中选择 English、简体中文或繁體中文。切换即时生效，应用会在这台 Mac 上记住选择。实验名称和训练数据保持原样。
+
 从 Dashboard 打开示例详情，在 Training Monitor 查看已保存的训练损失，再进入 Researcher 阅读离线建议。Network Builder 支持用预设保存实验草稿。本阶段尚未提供训练控制或自定义层编辑器。详见[工程决策及验收记录](Documentation/decisions/0003-macos-app.md)和 [AI 使用记录](Documentation/AI_USAGE_LOG.md)。
 
 在仓库根目录可离线执行以下命令。

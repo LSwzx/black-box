@@ -18,10 +18,10 @@ struct ResearcherView: View {
                     } else {
                         ForEach(Array(report.findings.enumerated()), id: \.offset) { _, item in
                             VStack(alignment: .leading, spacing: 12) {
-                                Text(item.confidence == .insufficient ? "Insufficient evidence" : item.confidence.rawValue.capitalized)
+                                Text(LocalizedStringKey(item.confidence == .insufficient ? "Insufficient evidence" : item.confidence.rawValue.capitalized))
                                     .overline().foregroundStyle(.secondary)
-                                Text(item.heading).font(.title2.bold())
-                                Text(item.advice)
+                                Text(LocalizedStringKey(item.heading)).font(.title2.bold())
+                                Text(LocalizedStringKey(item.advice))
                             }.padding(22).frame(maxWidth: .infinity, alignment: .leading).surface()
                         }
                     }

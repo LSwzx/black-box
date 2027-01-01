@@ -17,7 +17,7 @@ struct NetworkBuilder: View {
                     NetworkPanel(widths: config.widths) {
                         VStack(alignment: .leading, spacing: 14) {
                             Text("Network preview").overline().foregroundStyle(.white.opacity(0.7))
-                            Text(model.preset.title).font(.title.bold())
+                            Text(LocalizedStringKey(model.preset.title)).font(.title.bold())
                             Text(config.training.network.hidden.map { "\($0.width) × \($0.activation.rawValue.uppercased())" }
                                 .joined(separator: "   →   ")).font(.headline)
                             Text("\(config.training.epochs) epochs   ·   Batch size \(config.training.batchSize)")
@@ -32,12 +32,12 @@ struct NetworkBuilder: View {
                     }
                     Divider()
                     Picker("Dataset", selection: $model.preset) {
-                        ForEach(Preset.allCases, id: \.self) { preset in Text(preset.title).tag(preset) }
+                        ForEach(Preset.allCases, id: \.self) { preset in Text(LocalizedStringKey(preset.title)).tag(preset) }
                     }.pickerStyle(.segmented)
                 }.padding(22).surface().controlSize(.large)
                 HStack {
                     if model.trimmed.count > 100 { Text("Use up to 100 characters.").foregroundStyle(.orange) }
-                    if let error = model.error { Text(error).foregroundStyle(.red) }
+                    if let error = model.error { Text(LocalizedStringKey(error)).foregroundStyle(.red) }
                     Spacer()
                     Button("Create Experiment") {
                         Task {

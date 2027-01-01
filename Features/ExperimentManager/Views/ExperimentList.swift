@@ -2,6 +2,7 @@ import SwiftUI
 import BlackBoxApplication
 
 struct ExperimentList: View {
+    let language: InterfaceLanguage
     @Environment(Library.self) private var library
     @State private var model = ExperimentListModel()
 
@@ -11,7 +12,7 @@ struct ExperimentList: View {
             VStack(alignment: .leading, spacing: 22) {
                 Text("Experiments").font(.largeTitle.bold())
                 if visible.isEmpty {
-                    ContentUnavailableView(model.query.isEmpty ? "No experiments yet" : "No matching experiments",
+                    ContentUnavailableView(model.query.isEmpty ? LocalizedStringKey("No experiments yet") : "No matching experiments",
                                            systemImage: "tray")
                 } else {
                     LazyVStack(spacing: 0) {
@@ -23,7 +24,7 @@ struct ExperimentList: View {
                 }
             }.padding(32)
         }
-        .searchable(text: $model.query, prompt: "Search experiments")
+        .searchable(text: $model.query, prompt: Text(verbatim: language.string("Search experiments")))
     }
 }
 
@@ -38,7 +39,7 @@ struct ExperimentRow: View {
                     .font(.title3).foregroundStyle(Color.accentColor)
                     .frame(width: 36, height: 36).background(Color.accentColor.opacity(0.1), in: .rect(cornerRadius: 10))
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(item.name ?? "Unavailable experiment").font(.headline).lineLimit(1)
+                    (item.name.map { Text(verbatim: $0) } ?? Text("Unavailable experiment")).font(.headline).lineLimit(1)
                     if let created = item.created {
                         Text(created, format: .dateTime.month().day().year().hour().minute())
                             .foregroundStyle(.secondary).font(.caption)
@@ -65,7 +66,7 @@ struct StatusLabel: View {
         }
         HStack(spacing: 6) {
             Circle().fill(color).frame(width: 6, height: 6)
-            Text(status.capitalized).font(.caption.weight(.medium))
+            Text(LocalizedStringKey(status.capitalized)).font(.caption.weight(.medium))
         }.fixedSize()
     }
 }

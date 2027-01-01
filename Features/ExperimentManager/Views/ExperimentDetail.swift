@@ -20,7 +20,7 @@ struct ExperimentDetail: View {
                         NetworkPanel(widths: record.config.widths) {
                             VStack(alignment: .leading, spacing: 14) {
                                 Text("Network architecture").overline().foregroundStyle(.white.opacity(0.7))
-                                Text(record.config.dataset.title).font(.title.bold())
+                                Text(LocalizedStringKey(record.config.dataset.title)).font(.title.bold())
                                 Text(record.config.training.network.hidden.map { "\($0.width) × \($0.activation.rawValue.uppercased())" }
                                     .joined(separator: "   →   ")).font(.headline)
                                 Text("Created \(record.created, format: .dateTime.month().day().year())")
@@ -30,7 +30,7 @@ struct ExperimentDetail: View {
                         HStack(alignment: .top, spacing: 16) {
                             VStack(alignment: .leading, spacing: 14) {
                                 Text("Configuration").font(.title3.bold())
-                                LabeledContent("Optimizer", value: record.optimizerTitle)
+                                LabeledContent("Optimizer") { Text(LocalizedStringKey(record.optimizerTitle)) }
                                 LabeledContent("Batch size", value: String(record.config.training.batchSize))
                                 LabeledContent("Seed", value: String(record.config.training.seed))
                             }.padding(20).frame(maxWidth: .infinity, alignment: .leading).surface()
