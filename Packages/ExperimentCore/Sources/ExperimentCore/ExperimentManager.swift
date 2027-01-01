@@ -120,6 +120,16 @@ public actor ExperimentManager {
         return result
     }
 
+    /// 固定在请求时的已提交批次。后续分析不需要持有管理器的隔离域。
+    public func inspect(_ id: UUID) throws -> ModelInspection {
+        if let session = active, session.entry.record.id == id {
+            return ModelInspection(model: session.trainer.modelSnapshot(),
+                                   data: session.entry.data, cursor: session.trainer.cursor)
+        }
+        let entry = try repository.load(id)
+        return ModelInspection(model: entry.snapshot.model, data: entry.data, cursor: entry.snapshot.cursor)
+    }
+
     public func savedSnapshot(_ id: UUID) throws -> TrainingSnapshot {
         try repository.load(id).snapshot
     }
