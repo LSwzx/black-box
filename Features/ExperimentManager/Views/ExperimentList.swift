@@ -35,8 +35,8 @@ struct ExperimentRow: View {
         NavigationLink(value: item.id) {
             HStack(spacing: 14) {
                 Image(systemName: item.issue == nil ? "square.stack.3d.up" : "exclamationmark.triangle")
-                    .font(.title3).foregroundStyle(Lab.blue)
-                    .frame(width: 36, height: 36).background(Lab.blue.opacity(0.1), in: .rect(cornerRadius: 10))
+                    .font(.title3).foregroundStyle(Color.accentColor)
+                    .frame(width: 36, height: 36).background(Color.accentColor.opacity(0.1), in: .rect(cornerRadius: 10))
                 VStack(alignment: .leading, spacing: 4) {
                     Text(item.name ?? "Unavailable experiment").font(.headline).lineLimit(1)
                     if let created = item.created {
