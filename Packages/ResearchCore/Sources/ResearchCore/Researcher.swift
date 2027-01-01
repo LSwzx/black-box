@@ -76,8 +76,12 @@ public enum Researcher {
             let window = Array(curve.suffix(6))
             let losses = window.map { Double($0.trainingLoss) }
             let changes = zip(losses.dropFirst(), losses).map { $0 - $1 }
-            let signs = zip(changes.dropFirst(), changes).filter { $0 * $1 < 0 }.count
             let peak = losses.max() ?? 0
+            // 只有反转两侧都超过噪声门槛才计数，首次大幅下降不能放大后续微小摆动。
+            let threshold = max(0.001, peak * 0.05)
+            let signs = zip(changes.dropFirst(), changes).filter {
+                abs($0) >= threshold && abs($1) >= threshold && $0 * $1 < 0
+            }.count
             let low = losses.min() ?? 0
             let swings = signs >= 3 && peak-low >= max(0.05, peak*0.35)
             let growing = changes.suffix(3).allSatisfy { $0 > 0 } &&
@@ -97,8 +101,9 @@ public enum Researcher {
         if record.classification {
             let counts = record.classCounts
             let size = counts.count
-            let usable = (size == 2 || size == 10) && counts.allSatisfy { $0 >= 0 }
-            if usable, let minCount = counts.min(), let maxCount = counts.max(), maxCount > 0 {
+            let usable = valid && !curve.isEmpty && (size == 2 || size == 10)
+                && counts.allSatisfy { $0 >= 0 } && counts.contains { $0 > 0 }
+            if usable, let minCount = counts.min(), let maxCount = counts.max(), maxCount >= 5 {
                 if Double(maxCount) >= 3 * Double(minCount) {
                     add(.imbalance, .observed, [.classCounts(counts)], "reviewClassCoverage")
                 }

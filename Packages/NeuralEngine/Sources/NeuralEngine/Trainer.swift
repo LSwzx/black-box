@@ -15,12 +15,27 @@ public struct TrainingConfig: Codable, Sendable, Equatable {
         self.epochs = epochs
         self.l2 = l2
         self.seed = seed
-        self.split = split
+        self.split = network.task == .mnist ? split :
+            SplitPolicy(validation: split.validation, test: split.test ?? 0.15)
         try validate()
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let network = try c.decode(NetworkConfig.self, forKey: .network)
+        var split = try c.decode(SplitPolicy.self, forKey: .split)
+        // 旧版本默认写入 0.15，实际始终使用独立保留集。只迁移这个旧默认值。
+        if network.task == .mnist, split.test == 0.15 {
+            split = SplitPolicy(validation: split.validation)
+        }
+        try self.init(network: network, optimizer: c.decode(OptimizerConfig.self, forKey: .optimizer),
+                      batchSize: c.decode(Int.self, forKey: .batchSize), epochs: c.decode(Int.self, forKey: .epochs),
+                      l2: c.decode(Float.self, forKey: .l2), seed: c.decode(UInt64.self, forKey: .seed), split: split)
     }
 
     func validate() throws {
         try network.validate()
+        guard network.task != .mnist || split.test == nil else { throw EngineError.invalid("fixedTestSet") }
         try optimizer.validate()
         guard l2.isFinite, l2 >= 0, batchSize > 0, epochs > 0 else { throw EngineError.invalid("training") }
     }

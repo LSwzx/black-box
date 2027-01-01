@@ -29,7 +29,8 @@ public struct TrainingSnapshot: Sendable, Codable, Equatable {
 
 extension TrainingSnapshot {
     /// 不依赖运行环境，不要求重算的浮点初始化和标准化结果逐位相同。
-    public func validateStructure(dataset data: Dataset) throws {
+    @discardableResult
+    public func validateStructure(dataset data: Dataset) throws -> [Int] {
         try config.validate()
         guard version == 1, random.version == 1, dataset == data.identity,
               model.network == config.network else { throw EngineError.invalidSnapshot("identity") }
@@ -81,7 +82,7 @@ extension TrainingSnapshot {
             try record.validation.validate(config.network.task, expected: partitions.validation.count,
                                            frequencies: validationCounts)
         }
-
+        return trainCounts
     }
 }
 

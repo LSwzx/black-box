@@ -77,8 +77,9 @@ extension RandomStream {
 
 public struct SplitPolicy: Sendable, Codable, Equatable {
     public let validation: Float
-    public let test: Float
-    public init(validation: Float = 0.15, test: Float = 0.15) {
+    /// nil 表示使用数据集保留集，或由 TrainingConfig 选择非保留集的默认比例。
+    public let test: Float?
+    public init(validation: Float = 0.15, test: Float? = nil) {
         self.validation = validation
         self.test = test
     }
@@ -91,8 +92,11 @@ public struct Partitions: Sendable, Codable, Equatable {
 
     init(_ data: Dataset, task: LearningTask, policy: SplitPolicy, random: inout RandomStream) throws {
         let (_, cols) = try data.features.dimensions()
-        guard cols == task.inputs, policy.validation > 0, policy.test >= 0,
-              policy.validation + policy.test < 1, (task == .mnist) == !data.reservedTestIDs.isEmpty
+        let fixed = !data.reservedTestIDs.isEmpty
+        let test = policy.test ?? (fixed ? 0 : 0.15)
+        guard cols == task.inputs, policy.validation > 0, test >= 0,
+              policy.validation + test < 1, (task == .mnist) == fixed,
+              !fixed || policy.test == nil
         else { throw EngineError.invalid("split") }
         try data.targets.validate(task: task, count: data.ids.count)
         let reserved = Set(data.reservedTestIDs)
@@ -105,7 +109,7 @@ public struct Partitions: Sendable, Codable, Equatable {
         for var ids in groups {
             ids.sort()
             random.shuffle(&ids)
-            let t = reserved.isEmpty ? Int(Float(ids.count) * policy.test) : 0
+            let t = reserved.isEmpty ? Int(Float(ids.count) * test) : 0
             let v = Int(Float(ids.count) * policy.validation)
             guard t + v < ids.count else { throw EngineError.invalid("missingClass") }
             held += ids.prefix(t)
@@ -115,7 +119,7 @@ public struct Partitions: Sendable, Codable, Equatable {
         guard !valid.isEmpty && !held.isEmpty else { throw EngineError.invalid("emptySplit") }
         training = train.sorted()
         validation = valid.sorted()
-        test = held.sorted()
+        self.test = held.sorted()
     }
 }
 

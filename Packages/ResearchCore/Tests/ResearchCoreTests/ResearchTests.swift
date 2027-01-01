@@ -67,3 +67,22 @@ private func report(_ losses: [Float], gap: Bool = false, completed: Bool = true
         #expect(result.findings.map(\.confidence) == [.insufficient])
     }
 }
+
+@Test func smallNoiseIsNotOscillation() {
+    let losses: [Float] = [1, 0.1000, 0.1001, 0.1000, 0.1001, 0.1000]
+    let curve = losses.enumerated().map {
+        Observation(epoch: $0 + 1, trainingLoss: $1, validationLoss: $1)
+    }
+    let summary = ExperimentSummary(id: "noise", completed: true, classification: false,
+                                    learningRate: 0.001, curve: curve)
+    #expect(Researcher.analyze(summary).findings.isEmpty)
+    #expect(report(losses).findings.isEmpty)
+}
+
+@Test func insufficientCountsDoNotConfirmImbalance() {
+    for caseReport in [report([1,1,1], counts: [1,3]), report([], counts: [0,20]),
+                       report([.nan], counts: [100,1]), report([1], counts: [0,0])] {
+        #expect(caseReport.findings.contains { $0.diagnosis == .imbalance && $0.confidence == .insufficient })
+        #expect(!caseReport.findings.contains { $0.confidence == .observed })
+    }
+}

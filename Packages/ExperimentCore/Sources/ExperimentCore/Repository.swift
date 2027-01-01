@@ -46,7 +46,8 @@ struct Repository: Sendable {
         else { throw ExperimentError.unsupportedVersion }
         guard record.config.dataset.rawValue == record.dataset.name, record.dataset == data.identity
         else { throw ExperimentError.incompatibleData }
-        try snapshot.validateStructure(dataset: data)
+        let verifiedCounts = try snapshot.validateStructure(dataset: data)
+        guard record.classCounts == verifiedCounts else { throw ExperimentError.inconsistentRecord }
         guard record.version == 1, snapshot.version == 1 else { throw ExperimentError.unsupportedVersion }
         guard record.id == id, record.dataset == snapshot.dataset, record.config.training == snapshot.config,
               record.config.dataset.task == snapshot.config.network.task,

@@ -224,6 +224,17 @@ public actor ExperimentManager {
         return try detail(id)
     }
 
+    /// 由用户主动选择。生成新的待启动实验，从第零步开始，不复制历史、动量或游标。
+    public func restartFromConfig(_ id: UUID, name: String) throws -> UUID {
+        guard active?.entry.record.id != id else { throw ExperimentError.busy }
+        let source = try detail(id)
+        guard source.continuation != .unavailable else { throw ExperimentError.invalidTransition }
+        var fresh = try repository.initial(source.config, name: name, source: id)
+        guard fresh.record.dataset == source.dataset else { throw ExperimentError.incompatibleData }
+        try repository.save(&fresh)
+        return fresh.record.id
+    }
+
     public func reproduce(_ id: UUID, name: String) throws -> UUID {
         guard active == nil else { throw ExperimentError.busy }
         let source = try repository.load(id)

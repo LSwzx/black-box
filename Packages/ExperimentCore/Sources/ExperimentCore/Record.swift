@@ -108,6 +108,13 @@ public struct ExperimentRecord: Codable, Sendable, Equatable {
     public internal(set) var seconds: Double
     public internal(set) var history: [TrainingMetrics]
     public internal(set) var cursor: TrainingCursor
+    /// 详情中明确区分同环境精确续训和跨环境从头新建。
+    public enum Continuation: Sendable { case resumeExactly, restartOnly, unavailable }
+    public var continuation: Continuation {
+        guard status == .paused || status == .interrupted else { return .unavailable }
+        return environment == .current ? .resumeExactly : .restartOnly
+    }
+
     public var finalMetrics: TrainingMetrics? { history.last }
 
     public var summary: ExperimentSummary {
@@ -126,7 +133,8 @@ public struct ExperimentRecord: Codable, Sendable, Equatable {
 }
 
 public enum Difference: String, Sendable {
-    case dataset, split, network, loss, optimizer, learningRate, batchSize, epochs, l2, seed, environment
+    case dataset, split, network, loss, optimizer, optimizerParameters, learningRate
+    case batchSize, epochs, l2, seed, environment
 }
 
 public struct Comparison: Sendable {
@@ -141,10 +149,15 @@ public struct Comparison: Sendable {
         let x = a.config.training, y = b.config.training
         var changes: [Difference] = []
         if a.dataset != b.dataset { changes.append(.dataset) }
-        if x.split != y.split || !identicalPartitions { changes.append(.split) }
+        if !identicalPartitions { changes.append(.split) }
         if x.network != y.network { changes.append(.network) }
         if a.loss != b.loss { changes.append(.loss) }
-        if x.optimizer != y.optimizer { changes.append(.optimizer) }
+        switch (x.optimizer, y.optimizer) {
+        case (.sgd, .sgd): break
+        case let (.adam(_, b1, b2, eps), .adam(_, c1, c2, other)):
+            if b1 != c1 || b2 != c2 || eps != other { changes.append(.optimizerParameters) }
+        default: changes.append(.optimizer)
+        }
         if x.optimizer.rate != y.optimizer.rate { changes.append(.learningRate) }
         if x.batchSize != y.batchSize { changes.append(.batchSize) }
         if x.epochs != y.epochs { changes.append(.epochs) }
