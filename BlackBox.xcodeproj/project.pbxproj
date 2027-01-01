@@ -1,0 +1,243 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+		000000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = { BuildIndependentTargetsInParallel = 1;
+			LastSwiftUpdateCheck = 2730;
+			LastUpgradeCheck = 2730;
+			};
+			buildConfigurationList = 000000000000000000000006;
+			developmentRegion = en;
+			knownRegions = (en, Base);
+			mainGroup = 000000000000000000000002;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (00000000000000000000001E /* BlackBoxApplication */, 00000000000000000000001F /* ExperimentCore */, 000000000000000000000020 /* NeuralEngine */, 000000000000000000000021 /* ResearchCore */, 000000000000000000000022 /* StorageCore */);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 000000000000000000000003;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (000000000000000000000004);
+		};
+		000000000000000000000002 /* Root */ = {
+			isa = PBXGroup;
+			children = (000000000000000000000014 /* App */, 000000000000000000000015 /* Features */, 000000000000000000000016 /* Shared */, 000000000000000000000017 /* Resources */, 000000000000000000000003);
+			sourceTree = "<group>";
+		};
+		000000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (000000000000000000000005);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		000000000000000000000004 /* BlackBox */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000007;
+			buildPhases = (000000000000000000000008, 000000000000000000000009, 00000000000000000000000A);
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (000000000000000000000014 /* App */, 000000000000000000000015 /* Features */, 000000000000000000000016 /* Shared */, 000000000000000000000017 /* Resources */);
+			name = BlackBox;
+			packageProductDependencies = (000000000000000000000028 /* BlackBoxApplication */, 000000000000000000000029 /* ExperimentCore */, 00000000000000000000002A /* NeuralEngine */, 00000000000000000000002B /* ResearchCore */, 00000000000000000000002C /* StorageCore */);
+			productName = BlackBox;
+			productReference = 000000000000000000000005;
+			productType = "com.apple.product-type.application";
+		};
+		000000000000000000000005 /* BlackBox.app */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = BlackBox.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		000000000000000000000006 /* Configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (00000000000000000000000C, 00000000000000000000000D);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000000007 /* Configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (00000000000000000000000E, 00000000000000000000000F);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000000008 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000009 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (000000000000000000000032 /* BlackBoxApplication */, 000000000000000000000033 /* ExperimentCore */, 000000000000000000000034 /* NeuralEngine */, 000000000000000000000035 /* ResearchCore */, 000000000000000000000036 /* StorageCore */);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		00000000000000000000000A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		00000000000000000000000C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 6.0;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ONLY_ACTIVE_ARCH = YES;
+				ENABLE_TESTABILITY = YES;
+			};
+			name = Debug;
+		};
+		00000000000000000000000E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = com.simonwang.blackbox;
+				EXCLUDED_SOURCE_FILE_NAMES = ".gitkeep";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = macosx;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Black Box";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				MARKETING_VERSION = 0.1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+			};
+			name = Debug;
+		};
+		00000000000000000000000D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 6.0;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+			};
+			name = Release;
+		};
+		00000000000000000000000F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = com.simonwang.blackbox;
+				EXCLUDED_SOURCE_FILE_NAMES = ".gitkeep";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = macosx;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Black Box";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				MARKETING_VERSION = 0.1.0;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+			};
+			name = Release;
+		};
+		000000000000000000000014 /* App */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = App;
+			sourceTree = "<group>";
+		};
+		000000000000000000000015 /* Features */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Features;
+			sourceTree = "<group>";
+		};
+		000000000000000000000016 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		000000000000000000000017 /* Resources */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		00000000000000000000001E /* BlackBoxApplication */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/BlackBoxApplication;
+		};
+		000000000000000000000028 /* BlackBoxApplication */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 00000000000000000000001E;
+			productName = BlackBoxApplication;
+		};
+		000000000000000000000032 /* BlackBoxApplication in Frameworks */ = {
+			isa = PBXBuildFile;
+			productRef = 000000000000000000000028;
+		};
+		00000000000000000000001F /* ExperimentCore */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/ExperimentCore;
+		};
+		000000000000000000000029 /* ExperimentCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 00000000000000000000001F;
+			productName = ExperimentCore;
+		};
+		000000000000000000000033 /* ExperimentCore in Frameworks */ = {
+			isa = PBXBuildFile;
+			productRef = 000000000000000000000029;
+		};
+		000000000000000000000020 /* NeuralEngine */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/NeuralEngine;
+		};
+		00000000000000000000002A /* NeuralEngine */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 000000000000000000000020;
+			productName = NeuralEngine;
+		};
+		000000000000000000000034 /* NeuralEngine in Frameworks */ = {
+			isa = PBXBuildFile;
+			productRef = 00000000000000000000002A;
+		};
+		000000000000000000000021 /* ResearchCore */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/ResearchCore;
+		};
+		00000000000000000000002B /* ResearchCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 000000000000000000000021;
+			productName = ResearchCore;
+		};
+		000000000000000000000035 /* ResearchCore in Frameworks */ = {
+			isa = PBXBuildFile;
+			productRef = 00000000000000000000002B;
+		};
+		000000000000000000000022 /* StorageCore */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/StorageCore;
+		};
+		00000000000000000000002C /* StorageCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 000000000000000000000022;
+			productName = StorageCore;
+		};
+		000000000000000000000036 /* StorageCore in Frameworks */ = {
+			isa = PBXBuildFile;
+			productRef = 00000000000000000000002C;
+		};
+	};
+	rootObject = 000000000000000000000001 /* Project object */;
+}
