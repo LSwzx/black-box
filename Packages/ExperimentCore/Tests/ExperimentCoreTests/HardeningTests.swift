@@ -96,6 +96,9 @@ func rewrite(_ store: FileStore, _ id: UUID, foreign: Bool = false,
     await #expect(throws: ExperimentError.unsupportedVersion) { try await m.importCompletedDemo() }
     await #expect(throws: ExperimentError.unsupportedVersion) { try await m.compare(id, good) }
     await #expect(throws: ExperimentError.unsupportedVersion) { try await m.savedSnapshot(id) }
+    await #expect(throws: ExperimentError.unsupportedVersion) { try await m.detail(id) }
+    let restricted = try await m.list()
+    #expect(restricted.first { $0.id == id }?.issue == .unsupported)
     await #expect(throws: ExperimentError.unsupportedVersion) { try await m.delete(id) }
     await #expect(throws: ExperimentError.unsupportedVersion) {
         try await m.quarantineDamaged(id, expectedRevision: 2, confirmed: true)

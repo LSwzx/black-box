@@ -17,13 +17,13 @@ public enum LibraryIssue: Sendable, Equatable {
     }
 }
 
-/// 异常项只暴露定位所需的 ID、代号和原因。
+/// 仅作列表展示，完整性以 detail 的校验结果为准。异常项仅暴露 ID、代号和原因。
 public struct LibraryItem: Sendable {
     public let id: UUID
     public let revision: Int?
     public let name: String?
     public let created: Date?
-    public let status: ExperimentStatus?
+    public internal(set) var status: ExperimentStatus?
     public let issue: LibraryIssue?
 }
 

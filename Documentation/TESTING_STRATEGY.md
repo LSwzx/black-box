@@ -117,3 +117,10 @@ Windows 先执行全部包测试。Mac 接入后复用相同夹具，先比较�
 ### Windows 发布模式的测试发现
 
 本机 Swift 6.4.4 默认发布模式曾发现 0 项测试，即使退出码是 0 也不能验收。在包目录使用 `swift test -c release --build-system native --scratch-path .build/native-release`，并检查 Swift Testing 报告的实际测试数。阶段四已修正 Windows 测试锚点被优化的问题。默认调试与发布构建均发现 34 项引擎测试，详见[审查报告](STAGE3_AUDIT.md)。
+
+## 阶段 4.5 增量验收
+
+- 引擎原有矩阵外加稠密十类输入。对 20 个无正则项的非零权重梯度做独立 Double 中心差分。
+- 存储回归分别注入截断、等长翻转、缺文件、UUID 普通文件、未知嵌套版本与跨环境逻辑矛盾。检查旧代字节和代号、用户确认、活动保护及恢复副本。
+- 业务回归覆盖类频、跨环境新建、MNIST 保留集、优化器差异、诊断噪声、错误白名单和旧记录。列表零快照读取、零恢复，启动仅恢复一次。人工延迟清单时暂停和取消必须在放行清单前完成。
+- 核对两种构建模式的 Swift Testing 最终汇总。阶段 4.5 目标为 NeuralEngine 35、StorageCore 4、ExperimentCore 21、ResearchCore 9、联合工程 4。两进程恢复和独立性能探针不计入正式测试数。

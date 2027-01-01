@@ -22,6 +22,7 @@ private struct Manifest: Codable {
     let revision: Int
     let metadata: String
     let snapshot: String
+    let snapshotSize: Int?
 }
 
 /// 单进程本地存储。只有完整代目录对读取方可见。
@@ -66,7 +67,7 @@ public struct FileStore: Sendable {
         return String(state, radix: 16)
     }
 
-    private func read(_ dir: URL, id: UUID, revision: Int) throws -> StoredFiles {
+    private func header(_ dir: URL, id: UUID, revision: Int) throws -> (Manifest, Data) {
         func bytes(_ file: String) throws -> Data {
             let url = dir.appendingPathComponent(file)
             guard fm.fileExists(atPath: url.path) else { throw StorageError.corrupt }
@@ -80,8 +81,30 @@ public struct FileStore: Sendable {
         guard let manifest = try? decoder.decode(Manifest.self, from: data),
               manifest.id == id, manifest.revision == revision else { throw StorageError.corrupt }
         let metadata = try bytes("record.json")
-        let snapshot = try bytes("state.bin")
-        guard checksum(metadata) == manifest.metadata, checksum(snapshot) == manifest.snapshot
+        guard checksum(metadata) == manifest.metadata else { throw StorageError.corrupt }
+        let path = dir.appendingPathComponent("state.bin").path
+        guard fm.fileExists(atPath: path) else { throw StorageError.corrupt }
+        let attrs = try fm.attributesOfItem(atPath: path)
+        guard attrs[.type] as? FileAttributeType == .typeRegular,
+              let size = attrs[.size] as? NSNumber, size.intValue > 0,
+              manifest.snapshotSize == nil || manifest.snapshotSize == size.intValue
+        else { throw StorageError.corrupt }
+        return (manifest, metadata)
+    }
+
+    /// 仅检查清单、元数据和快照文件长度，不能代替完整加载。
+    public func metadata(_ id: UUID) throws -> (revision: Int, bytes: Data) {
+        try transaction {
+            guard let revision = try revisions(id).first else { throw StorageError.missing }
+            let dir = folder(id).appendingPathComponent(String(revision))
+            return (revision, try header(dir, id: id, revision: revision).1)
+        }
+    }
+
+    private func read(_ dir: URL, id: UUID, revision: Int) throws -> StoredFiles {
+        let (manifest, metadata) = try header(dir, id: id, revision: revision)
+        let snapshot = try Data(contentsOf: dir.appendingPathComponent("state.bin"))
+        guard checksum(snapshot) == manifest.snapshot
         else { throw StorageError.corrupt }
         return StoredFiles(revision: revision, metadata: metadata, snapshot: snapshot)
     }
@@ -96,19 +119,21 @@ public struct FileStore: Sendable {
 
     /// 只枚举目录和代号。单项故障不影响其他实验。
     public func scan() throws -> [StorageItem] {
-        try transaction {
-            let names = try fm.contentsOfDirectory(atPath: root.path)
-            return names.sorted().compactMap { name in
-                guard let id = UUID(uuidString: name) else { return nil }
-                do {
-                    guard let latest = try revisions(id).first else { return nil }
-                    return StorageItem(id: id, revision: latest, issue: nil)
-                } catch {
-                    return StorageItem(id: id, revision: nil,
-                                       issue: error as? StorageError ?? .io("enumeration"))
-                }
+        let names = try transaction { try fm.contentsOfDirectory(atPath: root.path) }
+        return names.sorted().compactMap { name in
+            guard let id = UUID(uuidString: name) else { return nil }
+            do {
+                guard let latest = try transaction({ try revisions(id).first }) else { return nil }
+                return StorageItem(id: id, revision: latest, issue: nil)
+            } catch {
+                return StorageItem(id: id, revision: nil,
+                                   issue: error as? StorageError ?? .io("enumeration"))
             }
         }
+    }
+
+    public func latestRevision(_ id: UUID) throws -> Int? {
+        try transaction { try revisions(id).first }
     }
 
     public func list() throws -> [UUID] {
@@ -142,7 +167,8 @@ public struct FileStore: Sendable {
             try fm.createDirectory(at: staging, withIntermediateDirectories: true)
             defer { try? fm.removeItem(at: staging) }
             let manifest = Manifest(version: 1, id: id, revision: revision,
-                                    metadata: checksum(metadata), snapshot: checksum(snapshot))
+                                    metadata: checksum(metadata), snapshot: checksum(snapshot),
+                                    snapshotSize: snapshot.count)
             try metadata.write(to: staging.appendingPathComponent("record.json"))
             try snapshot.write(to: staging.appendingPathComponent("state.bin"))
             try JSONEncoder().encode(manifest).write(to: staging.appendingPathComponent("manifest.json"))

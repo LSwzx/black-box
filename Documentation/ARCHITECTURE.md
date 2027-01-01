@@ -1,6 +1,6 @@
 # Black Box 架构说明
 
-阶段四采用模块化单体。Windows 端有四个 SwiftPM 核心包和一个仅供验收的测试工程。Apple 应用、SwiftUI 和 MVVM 仍是后续计划。旧版 [初始决策](decisions/0001-initial-architecture.md) 的 D3、D4、D5 已由下列实测方案更新。
+阶段 4.5 沿用模块化单体。Windows 端有四个 SwiftPM 核心包和一个仅供验收的测试工程。Apple 应用、SwiftUI 和 MVVM 仍是后续计划。旧版 [初始决策](decisions/0001-initial-architecture.md) 的 D3、D4、D5 已由下列实测方案更新。
 
 ## 1. 依赖方向
 
@@ -30,6 +30,10 @@ NeuralEngine 和 StorageCore 不依赖其他项目包。ResearchCore 的生产�
 ExperimentConfig 决定本地数据与 TrainingConfig。任务决定输出维数与损失。同步 Trainer 返回完整轮次指标并提供快照。管理器在提交点将 ExperimentRecord 与 TrainingSnapshot 一起保存。曲线从真实历史取得，回归不生成准确率。暂停保存已提交进度，故障恢复使用可读代。重新运行另建 ID 并验证种子、训练配置、数据身份、样本划分和初始权重指纹。
 
 状态与快照的边界见[阶段三审查](STAGE3_AUDIT.md)。测试工程不是应用产品。Windows 独立构建、发布测试发现及中断恢复结果见[联合报告](INTEGRATION_TEST_REPORT.md)。
+
+### 3.1 后端加固边界
+
+普通实验列表在训练 actor 外读取轻量摘要，逐条释放存储锁，详情和训练启动负责完整校验。目录隔离需显式确认和代号匹配。快照结构检查独立于操作系统，同环境才允许精确续训，异环境重开须另建 ID。研究器只读已核验的训练类别分布、验证混淆矩阵和历史投影。详见[阶段 4.5 报告](STAGE4_5_HARDENING_REPORT.md)。
 
 ## 4. 后续 Apple 应用规划
 ### 4.1 Features（App target 内的五个功能目录）

@@ -12,6 +12,47 @@ struct Entry {
 struct Repository: Sendable {
     let store: FileStore
 
+    // 包内测试使用事件核对实际读取路径，默认无监听者。
+    enum Event: Sendable { case summary, snapshot, restore }
+    let observe: (@Sendable (Event) -> Void)?
+
+    init(store: FileStore, observe: (@Sendable (Event) -> Void)? = nil) {
+        self.store = store
+        self.observe = observe
+    }
+
+    private struct Summary: Decodable {
+        let version: Int
+        let id: UUID
+        let name: String
+        let created: Date
+        let status: ExperimentStatus
+    }
+
+    func summaries() throws -> [LibraryItem] {
+        try store.scan().map { item in
+            do {
+                if let error = item.issue { throw error }
+                observe?(.summary)
+                let metadata = try store.metadata(item.id)
+                let decoder = JSONDecoder()
+                guard try decoder.decode(Header.self, from: metadata.bytes).version == 1
+                else { throw ExperimentError.unsupportedVersion }
+                let row = try decoder.decode(Summary.self, from: metadata.bytes)
+                guard row.id == item.id, try name(row.name) == row.name
+                else { throw ExperimentError.inconsistentRecord }
+                return LibraryItem(id: item.id, revision: metadata.revision, name: row.name,
+                                   created: row.created, status: row.status, issue: nil)
+            } catch {
+                return LibraryItem(id: item.id, revision: item.revision, name: nil, created: nil,
+                                   status: nil, issue: LibraryIssue(error))
+            }
+        }.sorted {
+            if $0.created == $1.created { return $0.id.uuidString < $1.id.uuidString }
+            return ($0.created ?? .distantPast) > ($1.created ?? .distantPast)
+        }
+    }
+
     func name(_ value: String) throws -> String {
         let text = value.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, text.count <= 100 else { throw ExperimentError.invalidName }
@@ -78,10 +119,16 @@ struct Repository: Sendable {
         entry.revision = try store.save(id, metadata: metadata, snapshot: bytes, expectedRevision: entry.revision)
     }
 
+    private struct Header: Decodable { let version: Int }
+
     func load(_ id: UUID, previous: Bool = false) throws -> Entry {
+        try validated(id, previous: previous).entry
+    }
+
+    func validated(_ id: UUID, previous: Bool = false) throws -> (entry: Entry, trainer: Trainer?) {
+        observe?(.snapshot)
         let files = try store.load(id, previous: previous)
         // 先读取版本头，未知格式即使缺少旧字段也不能当成可清理的损坏项。
-        struct Header: Decodable { let version: Int }
         struct StateHeader: Decodable {
             let model: Header
             let random: Header
@@ -96,9 +143,9 @@ struct Repository: Sendable {
         let snapshot = try PropertyListDecoder().decode(TrainingSnapshot.self, from: files.snapshot)
         let data = try record.config.dataset.load()
         try check(record, snapshot, id: id, data: data)
-        if record.environment == .current {
-            _ = try Trainer(restoring: snapshot, dataset: data)
-        }
-        return Entry(record: record, snapshot: snapshot, data: data, revision: files.revision)
+        let entry = Entry(record: record, snapshot: snapshot, data: data, revision: files.revision)
+        guard record.environment == .current else { return (entry, nil) }
+        observe?(.restore)
+        return (entry, try Trainer(restoring: snapshot, dataset: data))
     }
 }

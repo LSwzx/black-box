@@ -12,10 +12,16 @@ public actor ExperimentManager {
     }
     private var active: Session?
     private var worker: Task<Void, Error>?
+    // 同长度损坏及内部版本异常只有完整校验才能确定。按代号记住已发现的异常。
+    private var issues: [UUID: (revision: Int, issue: LibraryIssue)] = [:]
     private var failures: [UUID: any Error] = [:]
 
     public init(root: URL) throws {
         repository = Repository(store: try FileStore(root: root))
+    }
+
+    init(repository: Repository) {
+        self.repository = repository
     }
 
     public func create(name: String, config: ExperimentConfig) throws -> UUID {
@@ -50,39 +56,52 @@ public actor ExperimentManager {
             result.history = session.trainer.history
             return result
         }
-        var record = try repository.load(id).record
+        var record: ExperimentRecord
+        do {
+            record = try repository.load(id).record
+            issues[id] = nil
+        } catch {
+            if let revision = try? repository.store.latestRevision(id) {
+                issues[id] = (revision, LibraryIssue(error))
+            }
+            throw error
+        }
         if record.status == .running { record.status = .interrupted }
         if failures[id] != nil { record.status = .failed }
         return record
     }
 
-    public func list() throws -> [LibraryItem] {
-        try repository.store.scan().map { item in
-            do {
-                if let error = item.issue { throw error }
-                let record = try detail(item.id)
-                return LibraryItem(id: item.id, revision: item.revision, name: record.name,
-                                   created: record.created, status: record.status, issue: nil)
-            } catch {
-                return LibraryItem(id: item.id, revision: item.revision, name: nil, created: nil,
-                                   status: nil, issue: LibraryIssue(error))
+    /// 文件枚举和摘要解码不占用训练 actor，各条目独立锁定。
+    public func list() async throws -> [LibraryItem] {
+        let startedWith = active?.entry.record.id
+        var rows = try await Task.detached(priority: .utility) { [repository] in
+            try repository.summaries()
+        }.value
+        for i in rows.indices where rows[i].issue == nil {
+            let id = rows[i].id
+            if let known = issues[id], known.revision == rows[i].revision {
+                rows[i] = LibraryItem(id: id, revision: known.revision, name: nil,
+                                      created: nil, status: nil, issue: known.issue)
+            } else if failures[id] != nil {
+                rows[i].status = .failed
+            } else if rows[i].status == .running && startedWith != id && active?.entry.record.id != id {
+                rows[i].status = .interrupted
             }
-        }.sorted {
-            if $0.created == $1.created { return $0.id.uuidString < $1.id.uuidString }
-            return ($0.created ?? .distantPast) > ($1.created ?? .distantPast)
         }
+        return rows
     }
 
     public func quarantineDamaged(_ id: UUID, expectedRevision: Int, confirmed: Bool) throws {
         guard confirmed else { throw ExperimentError.confirmationRequired }
         guard active?.entry.record.id != id else { throw ExperimentError.busy }
-        guard try repository.store.scan().first(where: { $0.id == id })?.revision == expectedRevision
+        guard try repository.store.latestRevision(id) == expectedRevision
         else { throw StorageError.conflict }
         do {
             _ = try repository.load(id)
         } catch {
             guard LibraryIssue(error) == .damaged else { throw error }
             try repository.store.quarantine(id, expectedRevision: expectedRevision)
+            issues[id] = nil
             failures[id] = nil
             return
         }
@@ -116,6 +135,7 @@ public actor ExperimentManager {
         guard active?.entry.record.id != id else { throw ExperimentError.busy }
         let stored = try repository.load(id)
         try repository.store.delete(id, expectedRevision: stored.revision)
+        issues[id] = nil
         failures[id] = nil
     }
 
@@ -129,12 +149,12 @@ public actor ExperimentManager {
 
     private func launch(_ id: UUID, continuing: Bool) throws {
         guard active == nil else { throw ExperimentError.busy }
-        var entry = try repository.load(id)
+        let result = try repository.validated(id)
+        var entry = result.entry
         let state = entry.record.status
         guard continuing ? (state == .paused || state == .running) : state == .ready
         else { throw ExperimentError.invalidTransition }
-        guard entry.record.environment == .current else { throw ExperimentError.incompatibleEnvironment }
-        let trainer = try Trainer(restoring: entry.snapshot, dataset: entry.record.config.dataset.load())
+        guard let trainer = result.trainer else { throw ExperimentError.incompatibleEnvironment }
         entry.record.status = .running
         try repository.save(&entry)
         failures[id] = nil

@@ -25,3 +25,9 @@
 每次验收都要核对 Swift Testing 报告的实际数量，不能只看进程退出码或 XCTest 的空计数。
 
 回归实测：包目录直接运行 swift test 与 swift test -c release 均为 34 项通过、0 失败，包括真实离线 MNIST、梯度矩阵与两项新增快照校验。
+
+## 阶段 4.5 复核（2027-01-01）
+
+上面的 34 项为阶段四历史结果。[全仓审计](audit/FULL_REPOSITORY_AUDIT.md)发现原多分类夹具只有首尾两个非零特征。新用例 `denseTenClassGradient` 使用种子 2027、10 个不同标签、每行 784 个非零值、Tanh 和零 L2。独立 Double 前向对第 0、181、392、617、783 列各 4 个权重做中心差分。要求 20 个数值梯度绝对值均超过 1e-8，与解析梯度的绝对偏差均小于 1e-6。保留原有 18 组矩阵和 2 组深层检验。
+
+`TrainingSnapshot.validateStructure(dataset:)` 负责与操作系统无关的检查。精确续训另核对初值、预处理、随机状态和洗牌顺序。MNIST 的测试集由数据指定，训练配置不再接受重复指定的测试比例。当前发现数见[加固报告](STAGE4_5_HARDENING_REPORT.md)。

@@ -62,3 +62,22 @@ if ($LASTEXITCODE -ne 0) { throw '恢复验证失败' }
 清单只含本地路径，核心源码未发现网络调用、登录、在线推理、SwiftUI、Accelerate 或 CoreML。离线资源包括本地生成的二维点和正弦数据、随包的 500 行 MNIST 及完整示例记录。另在子进程设置 HTTP、HTTPS、ALL 代理为不可用的本地端口，清空免代理列表，限制 Git 只使用 file 协议，运行 `swift test -c release --disable-automatic-resolution --skip-build`，四项联合测试通过。未关闭主机网卡，未进行系统级网络抓包。
 
 测试中出现过 Swift 工具链的 WinSDK wchar_t 模块警告，编译器恢复后构建成功。未验证苹果平台、映射网络盘、多进程同时写入或物理断电。测试时长也不代表最终应用三分钟操作体验。规则判断需要用户结合实际数据核对。
+
+## 2027-01-01 阶段 4.5 重新验收
+
+审计基线为 `eb004a2`。Windows 11、Swift 6.4.4、x86_64。四个包与联合工程的两种配置分别执行 `swift build` 与 `swift test`，都禁用依赖自动解析。以下时间是 Swift Testing 报告的秒数，不含构建。
+
+| 工程 | Debug 通过 | Release 通过 | Debug 秒 | Release 秒 |
+|---|---:|---:|---:|---:|
+| NeuralEngine | 35 | 35 | 26.174 | 0.628 |
+| StorageCore | 4 | 4 | 0.134 | 0.131 |
+| ExperimentCore | 21 | 21 | 7.647 | 7.648 |
+| ResearchCore | 9 | 9 | 0.003 | 0.001 |
+| Integration | 4 | 4 | 19.935 | 9.450 |
+| 合计 | 73 | 73 | | |
+
+各配置失败 0 项。原有 59 项保留，新增 14 项。`fullWorkflow` 对比分析前后的文件和原实验值，确认研究器没有写回。当前环境重跑从头复现得到相同训练快照，调整后比较仍使用真实历史。其他三项覆盖完成示例、损坏恢复、暂停重载。
+
+独立 Release 进程在第 1 轮后以预期码 73 退出，另一进程 `resume` 恢复至第 30 轮，完整快照与重新训练相等，退出码 0。额外设置无效的本机 HTTP、HTTPS、ALL 代理，清空 NO_PROXY，并限制 Git 只使用 file 协议，使用 `--skip-build` 复跑 Release 联合测试，4 项全部通过，耗时 10.270 秒。本次未关闭主机网卡。附加运行不重复计数。
+
+性能实测、失败路径与剩余边界见[阶段 4.5 加固报告](STAGE4_5_HARDENING_REPORT.md)。
