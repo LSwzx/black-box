@@ -231,7 +231,16 @@ public actor ExperimentManager {
         try launch(id, continuing: true)
     }
 
-    private func launch(_ id: UUID, continuing: Bool) throws {
+    /// 仅供交互观察。轮末提交后让出执行权，原有调用始终全速运行。
+    public func start(_ id: UUID, paced: Bool) throws {
+        try launch(id, continuing: false, paced: paced)
+    }
+
+    public func resume(_ id: UUID, paced: Bool) throws {
+        try launch(id, continuing: true, paced: paced)
+    }
+
+    private func launch(_ id: UUID, continuing: Bool, paced: Bool = false) throws {
         guard active == nil else { throw ExperimentError.busy }
         let result = try repository.validated(id)
         var entry = result.entry
@@ -247,10 +256,17 @@ public actor ExperimentManager {
         hub.publish(continuing ? .trainingResumed : .trainingStarted, entry: entry, cursor: trainer.cursor)
         if !continuing { hub.publish(.epochStarted, entry: entry, cursor: trainer.cursor) }
         worker = Task { [weak self] in
-            while let self, try await self.advance(token) {
-                await Task.yield()
+            while let self, let delay = try await self.nextDelay(token, paced: paced) {
+                if delay > .zero { try await Task.sleep(for: delay) }
+                else { await Task.yield() }
             }
         }
+    }
+
+    private func nextDelay(_ token: UUID, paced: Bool) throws -> Duration? {
+        let epoch = active?.trainer.cursor.epoch
+        guard try advance(token) else { return nil }
+        return paced && active?.trainer.cursor.epoch != epoch ? .milliseconds(350) : .zero
     }
 
     // 单步不挂起。控制请求只能观察完整的批次或轮末提交点。

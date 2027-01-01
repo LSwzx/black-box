@@ -38,6 +38,7 @@ final class Navigation {
 struct Workspace: View {
     @Binding var language: InterfaceLanguage
     @State private var library = Library()
+    @State private var monitor = MonitorModel()
     @Bindable var route: Navigation
 
     var body: some View {
@@ -79,7 +80,7 @@ struct Workspace: View {
                         case .library: ExperimentList(language: language)
                         case .explore: NetworkExplorer(api: api)
                         case .builder: NetworkBuilder(api: api.experiments)
-                        case .monitor: TrainingMonitor(api: api.training)
+                        case .monitor: TrainingMonitor(api: api)
                         case .researcher: ResearcherView(api: api.analysis)
                         }
                     } else {
@@ -104,6 +105,7 @@ struct Workspace: View {
         }
         .navigationSplitViewStyle(.balanced)
         .environment(library)
+        .environment(monitor)
         .environment(route)
         .task { await library.refresh() }
     }

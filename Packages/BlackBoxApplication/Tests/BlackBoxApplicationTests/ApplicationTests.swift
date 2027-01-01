@@ -141,3 +141,40 @@ private func directory() -> URL {
         #expect(after.status == .ready && after.history.isEmpty && after.cursor.step == 0)
     }
 }
+
+@Test func pacedPauseResumeMatchesFullSpeed() async throws {
+    let root = directory()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let api = try BlackBox(root: root)
+    let base = try Configuration.demo(.noisyPoints)
+    let options = try TrainingOptions(network: base.training.network, optimizer: base.training.optimizer,
+                                      batchSize: 8, epochs: 4, seed: 42)
+    let config = try Configuration(dataset: .noisyPoints, training: options)
+    let id = try await api.experiments.create(name: "Observe", config: config)
+    let stream = try await api.training.events(for: id)
+    let before = try await api.analysis.inspect(id).boundary(resolution: 16)
+    try await api.training.start(id, paced: true)
+    var paused = false
+    for await event in stream where event.kind == .epochCompleted {
+        try await api.training.pause(id)
+        let checkpoint = try await api.experiments.detail(id)
+        #expect(checkpoint.status == .paused)
+        #expect(checkpoint.history.count == event.epoch)
+        let current = try await api.analysis.inspect(id).boundary(resolution: 16)
+        #expect(current.grid != before.grid && current.samples == before.samples)
+        paused = true
+        break
+    }
+    try #require(paused)
+    try await api.training.resume(id, paced: true)
+    let observed = try await api.training.wait(id)
+    let other = try await api.experiments.create(name: "Normal", config: config)
+    try await api.training.start(other)
+    let normal = try await api.training.wait(other)
+    #expect(observed.status == .completed && observed.history == normal.history)
+    for layer in 0...base.training.network.hidden.count {
+        let first = try await api.analysis.inspect(id).weights(layer: layer)
+        let second = try await api.analysis.inspect(other).weights(layer: layer)
+        #expect(first == second)
+    }
+}

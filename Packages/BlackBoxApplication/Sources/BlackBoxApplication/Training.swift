@@ -1,5 +1,8 @@
 import Foundation
 import ExperimentCore
+import NeuralEngine
+
+public typealias EpochMetrics = TrainingMetrics
 
 public struct Training: Sendable {
     let manager: ExperimentManager
@@ -9,6 +12,8 @@ public struct Training: Sendable {
     }
 
     public func start(_ id: UUID) async throws { try await manager.start(id) }
+    public func start(_ id: UUID, paced: Bool) async throws { try await manager.start(id, paced: paced) }
+    public func resume(_ id: UUID, paced: Bool) async throws { try await manager.resume(id, paced: paced) }
     public func pause(_ id: UUID) async throws { try await manager.pause(id) }
     public func resume(_ id: UUID) async throws { try await manager.resume(id) }
     public func cancel(_ id: UUID) async throws { try await manager.cancel(id) }
