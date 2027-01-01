@@ -56,18 +56,47 @@ public actor ExperimentManager {
         return record
     }
 
-    public func list() throws -> [ExperimentRecord] {
-        try repository.store.list().map { try detail($0) }.sorted {
+    public func list() throws -> [LibraryItem] {
+        try repository.store.scan().map { item in
+            do {
+                if let error = item.issue { throw error }
+                let record = try detail(item.id)
+                return LibraryItem(id: item.id, revision: item.revision, name: record.name,
+                                   created: record.created, status: record.status, issue: nil)
+            } catch {
+                return LibraryItem(id: item.id, revision: item.revision, name: nil, created: nil,
+                                   status: nil, issue: LibraryIssue(error))
+            }
+        }.sorted {
             if $0.created == $1.created { return $0.id.uuidString < $1.id.uuidString }
-            return $0.created > $1.created
+            return ($0.created ?? .distantPast) > ($1.created ?? .distantPast)
         }
+    }
+
+    public func quarantineDamaged(_ id: UUID, expectedRevision: Int, confirmed: Bool) throws {
+        guard confirmed else { throw ExperimentError.confirmationRequired }
+        guard active?.entry.record.id != id else { throw ExperimentError.busy }
+        guard try repository.store.scan().first(where: { $0.id == id })?.revision == expectedRevision
+        else { throw StorageError.conflict }
+        do {
+            _ = try repository.load(id)
+        } catch {
+            guard LibraryIssue(error) == .damaged else { throw error }
+            try repository.store.quarantine(id, expectedRevision: expectedRevision)
+            failures[id] = nil
+            return
+        }
+        throw ExperimentError.notDamaged
     }
 
     /// 即使有损坏条目也能列出其余实验，并向调用方返回逐项错误。
     public func inventory() throws -> [UUID: Result<ExperimentRecord, any Error>] {
         var result: [UUID: Result<ExperimentRecord, any Error>] = [:]
-        for id in try repository.store.list() {
-            result[id] = Result { try detail(id) }
+        for item in try repository.store.scan() {
+            result[item.id] = Result {
+                if let issue = item.issue { throw issue }
+                return try detail(item.id)
+            }
         }
         return result
     }
@@ -85,7 +114,7 @@ public actor ExperimentManager {
 
     public func delete(_ id: UUID) throws {
         guard active?.entry.record.id != id else { throw ExperimentError.busy }
-        let stored = try repository.store.load(id)
+        let stored = try repository.load(id)
         try repository.store.delete(id, expectedRevision: stored.revision)
         failures[id] = nil
     }

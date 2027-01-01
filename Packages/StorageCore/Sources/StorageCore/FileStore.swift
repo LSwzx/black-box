@@ -10,6 +10,12 @@ public struct StoredFiles: Sendable, Equatable {
     public let snapshot: Data
 }
 
+public struct StorageItem: Sendable {
+    public let id: UUID
+    public let revision: Int?
+    public let issue: StorageError?
+}
+
 private struct Manifest: Codable {
     let version: Int
     let id: UUID
@@ -45,6 +51,8 @@ public struct FileStore: Sendable {
     private func revisions(_ id: UUID) throws -> [Int] {
         let dir = folder(id)
         guard fm.fileExists(atPath: dir.path) else { return [] }
+        let attrs = try fm.attributesOfItem(atPath: dir.path)
+        guard attrs[.type] as? FileAttributeType == .typeDirectory else { throw StorageError.invalidRoot }
         return try fm.contentsOfDirectory(atPath: dir.path).compactMap {
             guard let n = Int($0), n > 0, String(n) == $0 else { return nil }
             return n
@@ -86,13 +94,33 @@ public struct FileStore: Sendable {
         }
     }
 
-    public func list() throws -> [UUID] {
+    /// 只枚举目录和代号。单项故障不影响其他实验。
+    public func scan() throws -> [StorageItem] {
         try transaction {
             let names = try fm.contentsOfDirectory(atPath: root.path)
-            return try names.sorted().compactMap { name in
-                guard let id = UUID(uuidString: name), !(try revisions(id)).isEmpty else { return nil }
-                return id
+            return names.sorted().compactMap { name in
+                guard let id = UUID(uuidString: name) else { return nil }
+                do {
+                    guard let latest = try revisions(id).first else { return nil }
+                    return StorageItem(id: id, revision: latest, issue: nil)
+                } catch {
+                    return StorageItem(id: id, revision: nil,
+                                       issue: error as? StorageError ?? .io("enumeration"))
+                }
             }
+        }
+    }
+
+    public func list() throws -> [UUID] {
+        try scan().filter { $0.issue == nil }.map(\.id)
+    }
+
+    /// 已确认的损坏项只移出活动库，连同可能有效的上一代一起保留。
+    public func quarantine(_ id: UUID, expectedRevision: Int) throws {
+        try transaction {
+            guard try revisions(id).first == expectedRevision else { throw StorageError.conflict }
+            let destination = ".quarantine-" + id.uuidString + "-" + UUID().uuidString
+            try fm.moveItem(at: folder(id), to: root.appendingPathComponent(destination))
         }
     }
 

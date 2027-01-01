@@ -27,6 +27,64 @@ public struct TrainingSnapshot: Sendable, Codable, Equatable {
     public let history: [TrainingMetrics]
 }
 
+extension TrainingSnapshot {
+    /// 不依赖运行环境，不要求重算的浮点初始化和标准化结果逐位相同。
+    public func validateStructure(dataset data: Dataset) throws {
+        try config.validate()
+        guard version == 1, random.version == 1, dataset == data.identity,
+              model.network == config.network else { throw EngineError.invalidSnapshot("identity") }
+        let d = config.network.task.inputs
+        guard model.preprocessing.mean.shape == .vector(d), model.preprocessing.scale.shape == .vector(d),
+              model.preprocessing.scale.values.allSatisfy({ $0 > 0 }) else {
+            throw EngineError.invalidSnapshot("preprocessing")
+        }
+        let network = try model.restoredNetwork()
+        _ = try Optimizer(config: config.optimizer, parameters: network.parameters,
+                          restoring: optimizer, step: cursor.step)
+        var streams = RandomState(seed: config.seed, generated: data.generationState)
+        let expected = try Partitions(data, task: config.network.task, policy: config.split,
+                                      random: &streams.split)
+        guard partitions == expected, permutation.sorted() == expected.training,
+              random.split == streams.split, random.generation == streams.generation else {
+            throw EngineError.invalidSnapshot("partitions")
+        }
+        let n = partitions.training.count
+        let k = config.batchSize
+        let steps = 1 + (n-1)/k
+        guard steps <= Int.max / config.epochs else { throw EngineError.invalid("stepCount") }
+        let c = cursor
+        guard (1...config.epochs).contains(c.epoch),
+              history.count == (c.phase == .completed ? c.epoch : c.epoch-1),
+              c.phase != .completed || c.epoch == config.epochs,
+              (0...n).contains(c.nextOffset),
+              c.phase == .training ? (c.nextOffset < n && c.nextOffset % k == 0) : c.nextOffset == n
+        else { throw EngineError.invalidSnapshot("cursor") }
+        let completedSteps = c.nextOffset == n ? steps : c.nextOffset / k
+        guard c.step == UInt64((c.epoch-1)*steps + completedSteps)
+        else { throw EngineError.invalidSnapshot("step") }
+
+        func counts(_ ids: [Int]) -> [Int] {
+            guard case .classes(let labels) = data.targets else { return [] }
+            var frequencies = [Int](repeating: 0, count: config.network.task == .mnist ? 10 : 2)
+            for id in ids {
+                if let index = data.indices[id] { frequencies[labels[index]] += 1 }
+            }
+            return frequencies
+        }
+        let trainCounts = counts(partitions.training)
+        let validationCounts = counts(partitions.validation)
+        for (i, record) in history.enumerated() {
+            guard record.epoch == i+1, record.step == UInt64((i+1)*steps),
+                  record.regularizationLoss.isFinite, record.regularizationLoss >= 0
+            else { throw EngineError.invalidSnapshot("history") }
+            try record.training.validate(config.network.task, expected: n, frequencies: trainCounts)
+            try record.validation.validate(config.network.task, expected: partitions.validation.count,
+                                           frequencies: validationCounts)
+        }
+
+    }
+}
+
 extension RandomStream {
     public init(from decoder: Decoder) throws {
         let hex = try decoder.singleValueContainer().decode(String.self)
@@ -91,41 +149,11 @@ extension Trainer {
         try self.init(config: saved.config, dataset: dataset)
         guard saved.partitions == partitions, saved.model.preprocessing == preprocessing
         else { throw EngineError.invalidSnapshot("partitions") }
-        let n = partitions.training.count
-        let k = config.batchSize
-        let steps = 1 + (n-1)/k
+        try saved.validateStructure(dataset: dataset)
         let c = saved.cursor
-        guard (1...config.epochs).contains(c.epoch),
-              saved.history.count == (c.phase == .completed ? c.epoch : c.epoch-1),
-              c.phase != .completed || c.epoch == config.epochs,
-              (0...n).contains(c.nextOffset),
-              c.phase == .training ? (c.nextOffset < n && c.nextOffset % k == 0) : c.nextOffset == n
-        else { throw EngineError.invalidSnapshot("cursor") }
-        let completedSteps = c.nextOffset == n ? steps : c.nextOffset / k
-        guard c.step == UInt64((c.epoch-1)*steps + completedSteps)
-        else { throw EngineError.invalidSnapshot("step") }
-
         if c.step == 0 {
             guard saved.model.parameters == network.parameters, saved.optimizer == optimizer.state
             else { throw EngineError.invalidSnapshot("initialState") }
-        }
-        func counts(_ ids: [Int]) -> [Int] {
-            guard case .classes(let labels) = dataset.targets else { return [] }
-            var frequencies = [Int](repeating: 0, count: saved.config.network.task == .mnist ? 10 : 2)
-            for id in ids {
-                if let index = dataset.indices[id] { frequencies[labels[index]] += 1 }
-            }
-            return frequencies
-        }
-        let trainCounts = counts(partitions.training)
-        let validationCounts = counts(partitions.validation)
-        for (i, record) in saved.history.enumerated() {
-            guard record.epoch == i+1, record.step == UInt64((i+1)*steps),
-                  record.regularizationLoss.isFinite, record.regularizationLoss >= 0
-            else { throw EngineError.invalidSnapshot("history") }
-            try record.training.validate(config.network.task, expected: n, frequencies: trainCounts)
-            try record.validation.validate(config.network.task, expected: partitions.validation.count,
-                                           frequencies: validationCounts)
         }
 
         // 在临时流上复核排列与状态，避免错误游标静默改变下一个批次。

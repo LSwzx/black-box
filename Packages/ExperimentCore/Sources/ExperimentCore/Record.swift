@@ -1,6 +1,31 @@
 import Foundation
+import StorageCore
 import NeuralEngine
 import ExperimentRecords
+
+public enum LibraryIssue: Sendable, Equatable {
+    case damaged, unsupported, notDirectory, unavailable
+
+    init(_ error: any Error) {
+        switch error {
+        case StorageError.invalidRoot: self = .notDirectory
+        case StorageError.unsupported, ExperimentError.unsupportedVersion: self = .unsupported
+        case StorageError.corrupt, is DecodingError, is EngineError, ExperimentError.inconsistentRecord:
+            self = .damaged
+        default: self = .unavailable
+        }
+    }
+}
+
+/// 异常项只暴露定位所需的 ID、代号和原因。
+public struct LibraryItem: Sendable {
+    public let id: UUID
+    public let revision: Int?
+    public let name: String?
+    public let created: Date?
+    public let status: ExperimentStatus?
+    public let issue: LibraryIssue?
+}
 
 public enum ExperimentStatus: String, Codable, Sendable {
     case ready, running, paused, interrupted, cancelled, completed, failed

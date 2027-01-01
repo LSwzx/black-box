@@ -28,8 +28,10 @@ import ExperimentCore
                 await Task.yield()
             }
         }
-        guard CommandLine.arguments[1] == "resume", let saved = try await manager.list().first,
-              saved.status == .interrupted, !saved.history.isEmpty else { throw ExperimentError.incomplete }
+        guard CommandLine.arguments[1] == "resume", let item = try await manager.list().first
+        else { throw ExperimentError.incomplete }
+        let saved = try await manager.detail(item.id)
+        guard saved.status == .interrupted, !saved.history.isEmpty else { throw ExperimentError.incomplete }
         try await manager.resume(saved.id)
         let result = try await manager.wait(saved.id)
         let copy = try await manager.reproduce(saved.id, name: "Reference")

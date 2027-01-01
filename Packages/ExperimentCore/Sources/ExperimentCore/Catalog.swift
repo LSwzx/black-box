@@ -3,7 +3,7 @@ import NeuralEngine
 
 public enum ExperimentError: Error, Equatable, Sendable {
     case invalidName, wrongTask, missingResource, incompatibleData, incompatibleEnvironment
-    case inconsistentRecord, invalidTransition, busy, incomplete, unsupportedVersion
+    case confirmationRequired, notDamaged, inconsistentRecord, invalidTransition, busy, incomplete, unsupportedVersion
 }
 
 public enum BuiltIn: String, Sendable, Codable, CaseIterable {
