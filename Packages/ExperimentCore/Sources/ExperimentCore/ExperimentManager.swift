@@ -128,8 +128,61 @@ public actor ExperimentManager {
             return ModelInspection(model: session.trainer.modelSnapshot(),
                                    data: session.entry.data, cursor: session.trainer.cursor)
         }
-        let entry = try repository.load(id)
-        return ModelInspection(model: entry.snapshot.model, data: entry.data, cursor: entry.snapshot.cursor)
+        return try inspection(repository.load(id))
+    }
+
+    public func history(_ id: UUID) throws -> EpochHistory {
+        try EpochHistory(detail(id))
+    }
+
+    /// 只列当前和上一代仍有参数的真实轮末，不能从曲线反推历史模型。
+    public func availableModelEpochs(_ id: UUID) throws -> [Int] {
+        let latest = try repository.load(id)
+        var epochs = Set<Int>()
+        if let epoch = latest.exactEpoch { epochs.insert(epoch) }
+        do {
+            let prior = try repository.load(id, previous: true)
+            if prior.record.config == latest.record.config, let epoch = prior.exactEpoch {
+                epochs.insert(epoch)
+            }
+        } catch StorageError.missing { /* 仅有一代 */ }
+        return epochs.sorted()
+    }
+
+    public func inspect(_ id: UUID, savedEpoch: Int) throws -> ModelInspection {
+        let latest = try repository.load(id)
+        guard savedEpoch > 0, savedEpoch <= latest.record.history.count else { throw ExperimentError.missingEpoch }
+        if latest.exactEpoch == savedEpoch { return inspection(latest) }
+        do {
+            let prior = try repository.load(id, previous: true)
+            if prior.record.config == latest.record.config, prior.exactEpoch == savedEpoch {
+                return inspection(prior)
+            }
+        } catch StorageError.missing { /* 该轮无模型 */ }
+        throw ExperimentError.modelUnavailable
+    }
+
+    private func inspection(_ entry: Entry) -> ModelInspection {
+        ModelInspection(model: entry.snapshot.model, data: entry.data, cursor: entry.snapshot.cursor)
+    }
+
+    /// 只有尚未启动的配置可原位编辑。沿用 ID、创建时间、来源及版本冲突保护。
+    public func update(_ id: UUID, config: ExperimentConfig) throws {
+        guard active?.entry.record.id != id else { throw ExperimentError.busy }
+        let old = try repository.load(id)
+        guard old.record.status == .ready else { throw ExperimentError.invalidTransition }
+        var entry = try repository.initial(config, name: old.record.name, source: old.record.sourceID,
+                                           id: id, created: old.record.created)
+        entry.revision = old.revision
+        try repository.save(&entry)
+    }
+
+    public func createVariant(of id: UUID, name: String, config: ExperimentConfig) throws -> UUID {
+        let source = try detail(id)
+        guard source.status == .completed else { throw ExperimentError.incomplete }
+        var copy = try repository.initial(config, name: name, source: id)
+        try repository.save(&copy)
+        return copy.record.id
     }
 
     public func savedSnapshot(_ id: UUID) throws -> TrainingSnapshot {

@@ -2,6 +2,7 @@ import Foundation
 import NeuralEngine
 
 public enum ExperimentError: Error, Equatable, Sendable {
+    case missingEpoch, modelUnavailable
     case invalidName, wrongTask, missingResource, incompatibleData, incompatibleEnvironment
     case confirmationRequired, notDamaged, inconsistentRecord, invalidTransition, busy, incomplete, unsupportedVersion
 }

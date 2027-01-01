@@ -59,7 +59,8 @@ struct Repository: Sendable {
         return text
     }
 
-    func initial(_ config: ExperimentConfig, name: String, source: UUID? = nil) throws -> Entry {
+    func initial(_ config: ExperimentConfig, name: String, source: UUID? = nil,
+                 id: UUID = UUID(), created: Date = Date()) throws -> Entry {
         guard config.dataset.task == config.training.network.task else { throw ExperimentError.wrongTask }
         let data = try config.dataset.load()
         let trainer = try Trainer(config: config.training, dataset: data)
@@ -75,8 +76,8 @@ struct Repository: Sendable {
         let bytes = try encoder.encode(snapshot.model.parameters)
         var fingerprint: UInt64 = 14695981039346656037
         for byte in bytes { fingerprint = (fingerprint ^ UInt64(byte)) &* 1099511628211 }
-        let record = ExperimentRecord(version: 1, id: UUID(), sourceID: source,
-            name: try self.name(name), created: Date(), config: config, loss: config.dataset.task.lossName,
+        let record = ExperimentRecord(version: 1, id: id, sourceID: source,
+            name: try self.name(name), created: created, config: config, loss: config.dataset.task.lossName,
             dataset: data.identity, environment: .current, initialFingerprint: String(fingerprint, radix: 16),
             classCounts: counts, status: .ready, seconds: 0, history: [], cursor: trainer.cursor)
         return Entry(record: record, snapshot: snapshot, data: data, revision: 0)
