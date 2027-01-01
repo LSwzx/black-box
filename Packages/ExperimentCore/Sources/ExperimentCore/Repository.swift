@@ -49,6 +49,10 @@ struct Repository: Sendable {
         let verifiedCounts = try snapshot.validateStructure(dataset: data)
         guard record.classCounts == verifiedCounts else { throw ExperimentError.inconsistentRecord }
         guard record.version == 1, snapshot.version == 1 else { throw ExperimentError.unsupportedVersion }
+        if let failure = record.failure {
+            guard record.status == .failed, failure.epoch == record.cursor.epoch,
+                  failure.batchOffset == record.cursor.nextOffset else { throw ExperimentError.inconsistentRecord }
+        }
         guard record.id == id, record.dataset == snapshot.dataset, record.config.training == snapshot.config,
               record.config.dataset.task == snapshot.config.network.task,
               record.loss == record.config.dataset.task.lossName, record.cursor == snapshot.cursor,

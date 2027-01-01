@@ -172,6 +172,7 @@ public actor ExperimentManager {
             active = nil
             worker = nil
             failures[id] = fault
+            session.entry.record.failure = TrainingFailure(fault, cursor: session.trainer.cursor)
             do { try checkpoint(&session, status: .failed) }
             catch {
                 failures[id] = error
@@ -268,6 +269,7 @@ public actor ExperimentManager {
         copy.record.cursor = previous.record.cursor
         copy.record.history = previous.record.history
         copy.record.seconds = previous.record.seconds
+        copy.record.failure = previous.record.failure
         try repository.save(&copy)
         return copy.record.id
     }

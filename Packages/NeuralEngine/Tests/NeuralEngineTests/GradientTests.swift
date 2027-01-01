@@ -146,3 +146,36 @@ func gradientMatrix(_ activation: Activation) throws {
     try check(.binaryPoints, [.tanh,.sigmoid], 0, rows: 1, width: 16, seed: 93)
     try check(.sine, [.relu,.tanh,.sigmoid], 0.1, rows: 2, width: 4, seed: 71)
 }
+
+// 原 20 组保持不变。无 L2，确保被检查的梯度来自真实数据项。
+@Test func denseTenClassGradient() throws {
+    let spec = try config(.mnist, [.tanh], width: 4)
+    var rng = RandomStream(2027)
+    let network = try NeuralNetwork(config: spec, random: &rng)
+    let inputs: [[Float]] = (0..<10).map { _ in
+        (0..<784).map { _ in 0.01 + 0.25 * rng.unit() }
+    }
+    let labels = Array(0..<10)
+    let batch = try Batch(features: matrix(10, 784, inputs.flatMap { $0 }), targets: .classes(labels))
+    let result = try network.lossAndGradients(batch, l2: 0)
+    var ref = Reference(weights: network.parameters.map { $0.weight.values.map(Double.init) },
+                        biases: network.parameters.map { $0.bias.values.map(Double.init) },
+                        functions: [.tanh, .linear], inputs: inputs.map { $0.map(Double.init) },
+                        targets: labels.map(Double.init), task: .mnist, lambda: 0)
+    for column in [0, 181, 392, 617, 783] {
+        for unit in 0..<4 {
+            let i = column * 4 + unit
+            let analytic = Double(result.gradients[0].weight.values[i])
+            let w = ref.weights[0][i]
+            let h = 1e-5
+            ref.weights[0][i] = w + h
+            let plus = ref.evaluate().loss
+            ref.weights[0][i] = w - h
+            let minus = ref.evaluate().loss
+            ref.weights[0][i] = w
+            let numeric = (plus - minus) / (2 * h)
+            #expect(abs(numeric) > 1e-8)
+            #expect(abs(analytic - numeric) < 1e-6)
+        }
+    }
+}

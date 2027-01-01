@@ -92,6 +92,32 @@ extension TaskMetrics {
     }
 }
 
+/// 仅保存约定的结构化值，不保存异常描述、输入数据或文件路径。
+public struct TrainingFailure: Codable, Equatable, Sendable {
+    public enum Code: String, Codable, Sendable { case numericalFailure, engineFailure }
+    public enum Operation: String, Codable, Sendable {
+        case sgd, adam, forward, backward, l2, predict, training, evaluating
+    }
+    public let code: Code
+    public let operation: Operation
+    public let epoch: Int
+    public let batchOffset: Int
+
+    init(_ fault: EngineError, cursor: TrainingCursor) {
+        epoch = cursor.epoch
+        batchOffset = cursor.nextOffset
+        let phase: Operation = cursor.phase == .evaluating ? .evaluating : .training
+        if case .numericalFailure(_, _, _, let operation) = fault {
+            code = .numericalFailure
+            let name = String(operation.prefix { $0 != "." })
+            self.operation = Operation(rawValue: name) ?? phase
+        } else {
+            code = .engineFailure
+            operation = phase
+        }
+    }
+}
+
 public struct ExperimentRecord: Codable, Sendable, Equatable {
     public let version: Int
     public let id: UUID
@@ -108,6 +134,7 @@ public struct ExperimentRecord: Codable, Sendable, Equatable {
     public internal(set) var seconds: Double
     public internal(set) var history: [TrainingMetrics]
     public internal(set) var cursor: TrainingCursor
+    public internal(set) var failure: TrainingFailure? = nil
     /// 详情中明确区分同环境精确续训和跨环境从头新建。
     public enum Continuation: Sendable { case resumeExactly, restartOnly, unavailable }
     public var continuation: Continuation {
