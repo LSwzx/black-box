@@ -158,3 +158,62 @@ func rewrite(_ store: FileStore, _ id: UUID, foreign: Bool = false,
         #expect(try store.load(id, previous: true).revision == 1)
     }
 }
+
+@Test func shuffleReplayProtectsBothGenerations() async throws {
+    let root = tempFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let manager = try ExperimentManager(root: root)
+    let store = try FileStore(root: root)
+    let id = try await manager.create(name: "Baseline", config: .demo())
+    try await manager.start(id)
+    _ = try await manager.wait(id)
+    let good = try store.load(id)
+    for foreign in [false, true] {
+        for field in ["permutation", "shuffle", "initialization"] {
+            let revision = try rewrite(store, id, foreign: foreign) { _, state in
+                if field == "permutation" {
+                    var order = try #require(state[field] as? [Int])
+                    order.swapAt(0, 1)
+                    state[field] = order
+                } else {
+                    var streams = try #require(state["random"] as? Object)
+                    streams[field] = "0"
+                    state["random"] = streams
+                }
+            }
+            let fault = EngineError.invalidSnapshot("shuffle")
+            await #expect(throws: fault) { try await manager.detail(id) }
+            await #expect(throws: fault) { try await manager.rename(id, to: "Invalid") }
+            await #expect(throws: fault) { try await manager.savedSnapshot(id) }
+            #expect(try store.latestRevision(id) == revision)
+            #expect(try store.load(id, previous: true).snapshot == good.snapshot)
+            let copy = try await manager.recoverPrevious(id, name: "Recovered")
+            let restored = try await manager.detail(copy)
+            #expect(restored.status == .completed)
+            try store.save(id, metadata: good.metadata, snapshot: good.snapshot, expectedRevision: revision)
+        }
+    }
+}
+
+@Test func unverifiableForeignPreprocessingCannotRotateBackup() async throws {
+    let root = tempFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let manager = try ExperimentManager(root: root)
+    let store = try FileStore(root: root)
+    let id = try await manager.create(name: "Original", config: .demo())
+    let good = try store.load(id)
+    let revision = try rewrite(store, id, foreign: true) { _, state in
+        var model = try #require(state["model"] as? Object)
+        var preprocessing = try #require(model["preprocessing"] as? Object)
+        var mean = try #require(preprocessing["mean"] as? Object)
+        mean["bits"] = [Float(12).bitPattern, Float(13).bitPattern]
+        preprocessing["mean"] = mean
+        model["preprocessing"] = preprocessing
+        state["model"] = model
+    }
+    await #expect(throws: ExperimentError.incompatibleEnvironment) {
+        try await manager.rename(id, to: "Blocked")
+    }
+    #expect(try store.latestRevision(id) == revision)
+    #expect(try store.load(id, previous: true) == good)
+}

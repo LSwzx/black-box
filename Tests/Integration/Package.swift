@@ -4,6 +4,7 @@ import PackageDescription
 // 仅用于联合验收，不向应用提供库。
 let package = Package(
     name: "BlackBoxChecks",
+    platforms: [.macOS(.v13), .iOS(.v16)],
     dependencies: [
         .package(path: "../../Packages/BlackBoxApplication"),
         .package(path: "../../Packages/ExperimentCore"),

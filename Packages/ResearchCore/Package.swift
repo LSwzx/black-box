@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "ResearchCore",
+    platforms: [.macOS(.v13), .iOS(.v16)],
     products: [.library(name: "ResearchCore", targets: ["ResearchCore"])],
     dependencies: [.package(path: "../ExperimentCore")],
     targets: [

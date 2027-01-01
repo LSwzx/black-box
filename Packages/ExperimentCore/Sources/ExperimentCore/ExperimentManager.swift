@@ -15,6 +15,7 @@ public actor ExperimentManager {
     private var worker: Task<Void, Error>?
     // 同长度损坏及内部版本异常只有完整校验才能确定。按代号记住已发现的异常。
     private var issues: [UUID: (revision: Int, issue: LibraryIssue)] = [:]
+    // 仅供 wait 传播最近一次任务错误。可执行操作以最后一次持久化状态为准。
     private var failures: [UUID: any Error] = [:]
 
     public init(root: URL) throws {
@@ -68,7 +69,6 @@ public actor ExperimentManager {
             throw error
         }
         if record.status == .running { record.status = .interrupted }
-        if failures[id] != nil { record.status = .failed }
         return record
     }
 
@@ -83,9 +83,8 @@ public actor ExperimentManager {
             if let known = issues[id], known.revision == rows[i].revision {
                 rows[i] = LibraryItem(id: id, revision: known.revision, name: nil,
                                       created: nil, status: nil, issue: known.issue)
-            } else if failures[id] != nil {
-                rows[i].status = .failed
-            } else if rows[i].status == .running && startedWith != id && active?.entry.record.id != id {
+            } else if rows[i].status == .running && active?.entry.record.id != id &&
+                        (startedWith != id || failures[id] != nil) {
                 rows[i].status = .interrupted
             }
         }
@@ -126,7 +125,8 @@ public actor ExperimentManager {
     public func inspect(_ id: UUID) throws -> ModelInspection {
         if let session = active, session.entry.record.id == id {
             return ModelInspection(model: session.trainer.modelSnapshot(),
-                                   data: session.entry.data, cursor: session.trainer.cursor)
+                                   data: session.entry.data, cursor: session.trainer.cursor,
+                                   sampleIDs: session.trainer.partitions.training)
         }
         return try inspection(repository.load(id))
     }
@@ -163,7 +163,8 @@ public actor ExperimentManager {
     }
 
     private func inspection(_ entry: Entry) -> ModelInspection {
-        ModelInspection(model: entry.snapshot.model, data: entry.data, cursor: entry.snapshot.cursor)
+        ModelInspection(model: entry.snapshot.model, data: entry.data, cursor: entry.snapshot.cursor,
+                        sampleIDs: entry.snapshot.partitions.training)
     }
 
     /// 只有尚未启动的配置可原位编辑。沿用 ID、创建时间、来源及版本冲突保护。
@@ -171,6 +172,7 @@ public actor ExperimentManager {
         guard active?.entry.record.id != id else { throw ExperimentError.busy }
         let old = try repository.load(id)
         guard old.record.status == .ready else { throw ExperimentError.invalidTransition }
+        guard old.record.canStart else { throw ExperimentError.incompatibleEnvironment }
         var entry = try repository.initial(config, name: old.record.name, source: old.record.sourceID,
                                            id: id, created: old.record.created)
         entry.revision = old.revision
@@ -207,8 +209,9 @@ public actor ExperimentManager {
 
     /// 先注册再启动。暂停时保留订阅，终止后以持久化详情为准。
     public func events(for id: UUID) throws -> AsyncStream<ExperimentEvent> {
-        let status = try detail(id).status
-        guard [.ready, .paused, .running, .interrupted].contains(status)
+        let record = try detail(id)
+        guard record.continuation != .restartOnly else { throw ExperimentError.incompatibleEnvironment }
+        guard [.ready, .paused, .running, .interrupted].contains(record.status)
         else { throw ExperimentError.invalidTransition }
         let token = UUID()
         return hub.subscribe(id, token: token) { [weak self] in
@@ -255,47 +258,54 @@ public actor ExperimentManager {
         guard var session = active, session.token == token else { return false }
         let clock = ContinuousClock()
         let start = clock.now
+        // advance 在轮末会切换到下一轮，写入事件需保留实际完成轮的游标。
+        let operation = session.trainer.cursor
+        let event: TrainingEvent
         do {
-            let event = try session.trainer.advance()
-            let duration = start.duration(to: clock.now).components
-            session.entry.record.seconds += Double(duration.seconds) + Double(duration.attoseconds) / 1e18
-            switch event {
-            case .evaluationProgress:
-                break
-            case .batchCommitted(let cursor):
-                hub.publish(.batchProgress, entry: session.entry, cursor: cursor)
-            case .epochCompleted(let metrics):
-                let done = session.trainer.cursor.phase == .completed
-                try checkpoint(&session, status: done ? .completed : .running)
-                // 非末轮的 Trainer 游标此时已移到下一轮，事件轮号取已提交的指标。
-                hub.publish(.epochCompleted, entry: session.entry, cursor: session.trainer.cursor, metrics: metrics)
-                if done {
-                    hub.publish(.trainingCompleted, entry: session.entry, cursor: session.trainer.cursor, metrics: metrics)
-                    active = nil
-                    worker = nil
-                    return false
-                }
-                hub.publish(.epochStarted, entry: session.entry, cursor: session.trainer.cursor)
-            }
-            active = session
-            return true
-        } catch let fault as EngineError {
-            let id = session.entry.record.id
+            event = try session.trainer.advance()
+        } catch {
+            session.entry.record.failure = TrainingFailure(error, cursor: operation)
+            try workerCheckpoint(&session, status: .failed, operation: operation)
+            failures[session.entry.record.id] = error
+            hub.publish(.trainingFailed, entry: session.entry, cursor: operation)
             active = nil
             worker = nil
-            failures[id] = fault
-            session.entry.record.failure = TrainingFailure(fault, cursor: session.trainer.cursor)
-            defer { hub.publish(.trainingFailed, entry: session.entry, cursor: session.trainer.cursor) }
-            do { try checkpoint(&session, status: .failed) }
-            catch {
-                failures[id] = error
-                throw error
+            throw error
+        }
+        let duration = start.duration(to: clock.now).components
+        session.entry.record.seconds += Double(duration.seconds) + Double(duration.attoseconds) / 1e18
+        switch event {
+        case .evaluationProgress:
+            break
+        case .batchCommitted(let cursor):
+            hub.publish(.batchProgress, entry: session.entry, cursor: cursor)
+        case .epochCompleted(let metrics):
+            let done = session.trainer.cursor.phase == .completed
+            try workerCheckpoint(&session, status: done ? .completed : .running, operation: operation)
+            // 非末轮的 Trainer 游标此时已移到下一轮，事件轮号取已提交的指标。
+            hub.publish(.epochCompleted, entry: session.entry, cursor: session.trainer.cursor, metrics: metrics)
+            if done {
+                hub.publish(.trainingCompleted, entry: session.entry, cursor: session.trainer.cursor, metrics: metrics)
+                active = nil
+                worker = nil
+                return false
             }
-            throw fault
+            hub.publish(.epochStarted, entry: session.entry, cursor: session.trainer.cursor)
+        }
+        active = session
+        return true
+    }
+
+    // 后台任务写入失败时，订阅者收到失败操作和上次持久化位置。
+    // 主动暂停、取消则由调用方直接接收错误，未持久化时不替换活动会话。
+    private func workerCheckpoint(_ session: inout Session, status: ExperimentStatus,
+                                  operation: TrainingCursor) throws {
+        let durable = session.entry.snapshot.cursor
+        do {
+            try checkpoint(&session, status: status)
         } catch {
-            let id = session.entry.record.id
-            failures[id] = error
-            hub.publish(.trainingFailed, entry: session.entry, cursor: session.trainer.cursor)
+            failures[session.entry.record.id] = error
+            hub.publish(.trainingFailed, entry: session.entry, cursor: operation, recoveryCursor: durable)
             active = nil
             worker = nil
             throw error

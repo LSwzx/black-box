@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "BlackBoxApplication",
+    platforms: [.macOS(.v13), .iOS(.v16)],
     products: [.library(name: "BlackBoxApplication", targets: ["BlackBoxApplication"])],
     dependencies: [
         .package(path: "../ExperimentCore"),

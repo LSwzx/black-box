@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "ExperimentCore",
+    platforms: [.macOS(.v13), .iOS(.v16)],
     products: [.library(name: "ExperimentCore", targets: ["ExperimentCore"]),
                .library(name: "ExperimentRecords", targets: ["ExperimentRecords"])],
     dependencies: [.package(path: "../NeuralEngine"), .package(path: "../StorageCore")],

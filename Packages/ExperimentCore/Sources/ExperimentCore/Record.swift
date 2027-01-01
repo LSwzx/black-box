@@ -94,20 +94,28 @@ extension TaskMetrics {
 
 /// 仅保存约定的结构化值，不保存异常描述、输入数据或文件路径。
 public struct TrainingFailure: Codable, Equatable, Sendable {
-    public enum Code: String, Codable, Sendable { case numericalFailure, engineFailure }
+    public enum Code: String, Codable, Sendable { case numericalFailure, engineFailure, checkpointFailure }
     public enum Operation: String, Codable, Sendable {
-        case sgd, adam, forward, backward, l2, predict, training, evaluating
+        case sgd, adam, forward, backward, l2, predict, training, evaluating, checkpoint
     }
     public let code: Code
     public let operation: Operation
     public let epoch: Int
     public let batchOffset: Int
 
-    init(_ fault: EngineError, cursor: TrainingCursor) {
+    /// 仅随事件返回。写入失败时不能声称此原因已持久化。
+    init(checkpoint cursor: TrainingCursor) {
+        code = .checkpointFailure
+        operation = .checkpoint
+        epoch = cursor.epoch
+        batchOffset = cursor.nextOffset
+    }
+
+    init(_ fault: any Error, cursor: TrainingCursor) {
         epoch = cursor.epoch
         batchOffset = cursor.nextOffset
         let phase: Operation = cursor.phase == .evaluating ? .evaluating : .training
-        if case .numericalFailure(_, _, _, let operation) = fault {
+        if let engine = fault as? EngineError, case .numericalFailure(_, _, _, let operation) = engine {
             code = .numericalFailure
             let name = String(operation.prefix { $0 != "." })
             self.operation = Operation(rawValue: name) ?? phase
@@ -137,7 +145,10 @@ public struct ExperimentRecord: Codable, Sendable, Equatable {
     public internal(set) var failure: TrainingFailure? = nil
     /// 详情中明确区分同环境精确续训和跨环境从头新建。
     public enum Continuation: Sendable { case resumeExactly, restartOnly, unavailable }
+    public var canStart: Bool { status == .ready && environment == .current }
+
     public var continuation: Continuation {
+        if status == .ready && !canStart { return .restartOnly }
         guard status == .paused || status == .interrupted else { return .unavailable }
         return environment == .current ? .resumeExactly : .restartOnly
     }

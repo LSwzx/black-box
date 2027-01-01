@@ -13,7 +13,7 @@ struct Repository: Sendable {
     let store: FileStore
 
     // 包内测试使用事件核对实际读取路径，默认无监听者。
-    enum Event: Sendable { case summary, snapshot, restore }
+    enum Event: Sendable, Equatable { case summary, snapshot, restore, willSave(UUID, Int) }
     let observe: (@Sendable (Event) -> Void)?
 
     init(store: FileStore, observe: (@Sendable (Event) -> Void)? = nil) {
@@ -108,6 +108,12 @@ struct Repository: Sendable {
     func save(_ entry: inout Entry) throws {
         let id = entry.record.id
         try check(entry.record, entry.snapshot, id: id, data: entry.data)
+        // 异环境可读取通过结构校验的记录。若要轮换已有备份，必须还能
+        // 在本机验证预处理和零步初值。首次导入没有旧代可覆盖。
+        if entry.revision > 0 && entry.record.environment != .current {
+            do { _ = try Trainer(restoring: entry.snapshot, dataset: entry.data) }
+            catch { throw ExperimentError.incompatibleEnvironment }
+        }
         let json = JSONEncoder()
         json.outputFormatting = [.sortedKeys, .prettyPrinted]
         let binary = PropertyListEncoder()
@@ -117,6 +123,7 @@ struct Repository: Sendable {
         guard try PropertyListDecoder().decode(TrainingSnapshot.self, from: bytes) == entry.snapshot,
               try JSONDecoder().decode(ExperimentRecord.self, from: metadata) == entry.record
         else { throw ExperimentError.inconsistentRecord }
+        observe?(.willSave(id, entry.revision))
         entry.revision = try store.save(id, metadata: metadata, snapshot: bytes, expectedRevision: entry.revision)
     }
 

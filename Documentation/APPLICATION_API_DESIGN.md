@@ -66,19 +66,21 @@ let id = try await app.experiments.create(name: "First run", config: config)
 | `detail(id)` | `Experiment`，含配置、游标、状态、历史、失败和可续训方式 | 非活动记录需完整校验 |
 | `openDemo()` | 已完成 Noisy Points 的 ID，重复打开保留用户命名 | missingResource、incomplete |
 | `create(name:config:)` | 新的 ready ID | invalidName、wrongTask、参数或分区错误 |
-| `update(id,config:)` | 原位重建未启动实验，保留 ID、来源和创建时间 | busy、invalidTransition |
+| `update(id,config:)` | 仅当 canStart 为真时原位重建，保留 ID、来源和创建时间 | busy、invalidTransition、incompatibleEnvironment |
 | `rename(id,to:)` / `delete(id)` | 成功后返回 Void，删除应由用户确认 | busy、invalidName，未知版本拒绝操作 |
 | `quarantine(id,expectedRevision:confirmed:)` | 经明确确认把坏目录移出活动库，保留文件 | confirmationRequired、notDamaged、busy、conflict |
 | `recoverPrevious(id,name:)` | 从可验证的上一代另存新 ID | missing、incompatibleEnvironment、busy |
-| `restart(id,name:)` | 暂停或中断记录按原配置重开为新 ID，第 0 步，须另行启动 | invalidTransition、busy |
+| `restart(id,name:)` | 经用户选择，将暂停、中断记录或异环境草稿按原配置重开为新 ID，第 0 步，须另行启动 | invalidTransition、busy |
 | `reproduce(id,name:)` | 校验已完成实验的配置、分区及初值，返回已启动的新 ID | incomplete、busy、incompatibleData |
 | `compare(a,b)` | 两条已完成记录、参数差异、可比标记与可选验证损失差 | 相同 ID 或未完成抛 incomplete |
+
+根据详情的 `canStart` 显示启动入口。遇到 `continuation == .restartOnly` 时，先让用户确认按配置新建，再对新 ID 订阅并启动，原记录保持不变。异环境记录改名或取消前会验证本机能否重建已有快照，无法验证时抛 `incompatibleEnvironment`。
 
 ### training
 
 | 方法与输入 | 输出及语义 | 特殊错误 |
 |---|---|---|
-| `events(for: id)` | 为当前观察者注册 `AsyncStream<ProgressEvent>`，不启动实验 | 终态抛 invalidTransition |
+| `events(for: id)` | 为当前观察者注册 `AsyncStream<ProgressEvent>`，不启动实验 | 终态抛 invalidTransition，restartOnly 抛 incompatibleEnvironment |
 | `start(id)` / `resume(id)` | 启动或精确继续，启动成功即返回 Void | busy、invalidTransition、incompatibleEnvironment |
 | `pause(id)` / `cancel(id)` | 操作落盘后返回 Void | invalidTransition 或保存错误 |
 | `wait(id)` | 等待当前工作任务停止，返回完整详情。暂停或取消后仍需检查 status | 后台计算或写盘失败继续抛错 |
@@ -94,8 +96,8 @@ let id = try await app.experiments.create(name: "First run", config: config)
 | `inspect(id,savedEpoch:)` | 省略轮号时取当前只读视图，指定轮号时只取对应保存模型 | missingEpoch 表示没有该轮指标，modelUnavailable 表示有指标但没有模型 |
 | `diagnose(id)` | 用现有历史生成 `Report`，未完成实验返回证据不足 | 记录读取错误 |
 | `apply(finding,to:confirmed:name:config:)` | 复核当前实验确实包含该建议，用用户调整后的配置另建 ready 实验，记录 sourceID，不自动训练 | confirmationRequired、unrelatedOrInsufficient、unchangedConfiguration、invalidName |
-| `charts.activations(sampleIDs:)` / `activations(input:)` | 真实样本 ID 数组或一个原始输入向量，分别返回多个或单个激活快照 | 非法样本数、ID、宽度、非有限值或层运算失败 |
+| `charts.activations(sampleIDs:)` / `activations(input:)` | 训练样本 ID 数组或一个原始输入向量，分别返回多个或单个激活快照 | 非法样本数、ID、宽度、非有限值或层运算失败 |
 | `charts.weights(layer:)` | 指定层的矩阵、偏置、统计和绝对值分布 | 层号越界 |
-| `charts.boundary(resolution:)` | 正方形二分类网格与原始样本，默认 64 | 任务错误、超出 2～128 或 CancellationError |
+| `charts.boundary(resolution:)` | 正方形二分类网格与训练样本，默认 64 | 任务错误、超出 2～128 或 CancellationError |
 
 `charts.cursor` 和 `charts.sampleIDs` 是同步只读属性。绘图计算均使用同一份快照，无需占用训练 actor。调用方应取消过期任务，并按实验 ID 和步号筛掉旧结果。坐标与矩阵约定见[可视化接口](VISUALIZATION_API_DESIGN.md)。

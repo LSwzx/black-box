@@ -89,3 +89,37 @@ import StorageCore
     #expect(betaDiff.differences == [.optimizerParameters])
     #expect(typeDiff.differences == [.optimizer])
 }
+
+@Test func foreignDraftRestartsExplicitlyWithoutChangingSource() async throws {
+    let root = tempFolder()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let m = try ExperimentManager(root: root)
+    let store = try FileStore(root: root)
+    for field in ["system", "mode"] {
+        let id = try await m.create(name: "Draft", config: .demo())
+        let local = try await m.detail(id)
+        #expect(local.canStart && local.continuation == .unavailable)
+        await #expect(throws: ExperimentError.invalidTransition) {
+            try await m.restartFromConfig(id, name: "Unnecessary")
+        }
+        try rewrite(store, id) { row, _ in
+            var env = try #require(row["environment"] as? Object)
+            env[field] = field == "system" ? "other" : (local.environment.mode == "debug" ? "release" : "debug")
+            row["environment"] = env
+        }
+        let original = try store.load(id)
+        let foreign = try await m.detail(id)
+        #expect(foreign.status == .ready && !foreign.canStart && foreign.continuation == .restartOnly)
+        await #expect(throws: ExperimentError.incompatibleEnvironment) { try await m.start(id) }
+        await #expect(throws: ExperimentError.incompatibleEnvironment) { try await m.events(for: id) }
+        await #expect(throws: ExperimentError.incompatibleEnvironment) { try await m.update(id, config: local.config) }
+        let freshID = try await m.restartFromConfig(id, name: "Local")
+        let fresh = try await m.detail(freshID)
+        #expect(freshID != id && fresh.sourceID == id && fresh.config == local.config)
+        #expect(fresh.canStart && fresh.cursor.step == 0 && fresh.history.isEmpty)
+        try await m.start(freshID)
+        let done = try await m.wait(freshID)
+        #expect(done.status == .completed)
+        #expect(try store.load(id) == original)
+    }
+}

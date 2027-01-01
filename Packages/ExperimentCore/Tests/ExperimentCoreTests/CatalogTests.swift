@@ -1,6 +1,6 @@
 import Testing
 import NeuralEngine
-import ExperimentCore
+@testable import ExperimentCore
 
 @Test func localCatalog() throws {
     for source in BuiltIn.allCases {

@@ -2,6 +2,8 @@
 
 阶段 4.6 沿用模块化单体。Windows 端有四个 SwiftPM 核心包、一个应用接口包和一个仅供验收的测试工程。Apple 应用、SwiftUI 和 MVVM 仍是后续计划。旧版 [初始决策](decisions/0001-initial-architecture.md) 的 D3、D4、D5 已由下列实测方案更新。
 
+五包与联合工程的部署下限统一为 macOS 13、iOS / iPadOS 16，覆盖训练计时和事件节流使用的 `ContinuousClock`。Windows 可运行 `./Tests/CheckPlatforms.ps1` 校验 SwiftPM 解析结果。Apple SDK 编译与设备运行仍待实测。
+
 ## 1. 依赖方向
 
 箭头表示编译依赖。ExperimentRecords 是 ExperimentCore 包内的独立库目标，只有值类型。

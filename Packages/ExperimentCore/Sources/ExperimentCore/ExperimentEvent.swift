@@ -18,6 +18,8 @@ public struct ExperimentEvent: Sendable, Equatable {
     public let totalBatches: Int
     public let metrics: TrainingMetrics?
     public let failure: TrainingFailure?
+    /// 后台保存失败时的上次成功提交位置。恢复前仍须重新读取并校验磁盘记录。
+    public let recoveryCursor: TrainingCursor?
 }
 
 /// 仅由 ExperimentManager actor 串行操作，订阅者各有独立的队列。
@@ -46,7 +48,7 @@ struct EventHub {
     }
 
     mutating func publish(_ kind: ExperimentEvent.Kind, entry: Entry, cursor: TrainingCursor,
-                          metrics: TrainingMetrics? = nil) {
+                          metrics: TrainingMetrics? = nil, recoveryCursor: TrainingCursor? = nil) {
         let id = entry.record.id
         guard let observers = streams[id] else { return }
         let config = entry.record.config.training
@@ -64,9 +66,11 @@ struct EventHub {
         }
         sequence += 1
         let event = ExperimentEvent(experimentID: id, sequence: sequence, kind: kind,
-            status: kind == .trainingFailed ? .failed : entry.record.status,
+            status: recoveryCursor == nil ? entry.record.status : .interrupted,
             epoch: metrics?.epoch ?? cursor.epoch, totalEpochs: config.epochs,
-            batch: batch, totalBatches: total, metrics: metrics, failure: entry.record.failure)
+            batch: batch, totalBatches: total, metrics: metrics,
+            failure: recoveryCursor == nil ? entry.record.failure : TrainingFailure(checkpoint: cursor),
+            recoveryCursor: recoveryCursor)
         for observer in observers.values { observer.yield(event) }
         switch kind {
         case .trainingCompleted, .trainingCancelled, .trainingFailed: finish(id)

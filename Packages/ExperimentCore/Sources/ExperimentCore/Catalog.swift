@@ -18,7 +18,8 @@ public enum BuiltIn: String, Sendable, Codable, CaseIterable {
         }
     }
 
-    public func load() throws -> Dataset {
+    // 不通过应用的 Preset 别名公开整份特征和标签。绘图只走 ModelInspection。
+    func load() throws -> Dataset {
         var x: [Float] = []
         var labels: [Int] = []
         var reserved: [Int] = []

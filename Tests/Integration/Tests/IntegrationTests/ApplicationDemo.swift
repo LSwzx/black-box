@@ -16,7 +16,14 @@ import BlackBoxApplication
     #expect(history.loss.count == 60 && history.loss.last?.validation == original.finalMetrics?.validation.dataLoss)
     let view = try await app.analysis.inspect(id)
     let boundary = try await view.boundary()
-    #expect(boundary.grid.count == 4096 && boundary.samples.count == 100)
+    #expect(boundary.grid.count == 4096 && boundary.samples.count == 72)
+    #expect(boundary.samples.map(\.id) == view.sampleIDs)
+    #expect(boundary.samples.filter { $0.label == 0 }.count == 34)
+    #expect(boundary.samples.filter { $0.label == 1 }.count == 38)
+    let hidden = try #require((0..<100).first { !view.sampleIDs.contains($0) })
+    await #expect(throws: ComputationFailure.invalid("sampleID")) {
+        try await view.activations(sampleIDs: [hidden])
+    }
     let sample = try #require(boundary.samples.first)
     let activation = try await view.activations(sampleIDs: [sample.id])
     let raw = try await view.activations(input: [sample.x, sample.y])

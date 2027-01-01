@@ -68,7 +68,7 @@ private func verifyStats(_ stats: ValueStatistics, _ values: [Float]) {
     #expect(throws: EngineError.self) { try model.weights(layer: -1) }
     #expect(throws: EngineError.self) { try model.weights(layer: model.parameters.count) }
     let sine = try makeTrainer(.sine, sineData(), epochs: 1).modelSnapshot()
-    #expect(throws: EngineError.invalid("boundaryTask")) { try sine.boundary(in: data) }
+    #expect(throws: EngineError.invalid("boundaryTask")) { try sine.boundary(in: data, sampleIDs: data.ids) }
 }
 
 @Test func pointsGridMatchesRawPrediction() throws {
@@ -78,15 +78,15 @@ private func verifyStats(_ stats: ValueStatistics, _ values: [Float]) {
     let saved = trainer.trainingSnapshot()
     let model = saved.model
     for res in [0,1,129,Int.max] {
-        #expect(throws: EngineError.invalid("resolution")) { try model.boundary(in: data, resolution: res) }
+        #expect(throws: EngineError.invalid("resolution")) { try model.boundary(in: data, sampleIDs: data.ids, resolution: res) }
     }
-    let result = try model.boundary(in: data)
+    let result = try model.boundary(in: data, sampleIDs: data.ids)
     #expect(result.resolution == 64 && result.grid.count == 4096)
     #expect(result.xRange == -1...1 && result.yRange == 0...1)
     #expect(result.samples.map(\.label) == data.ids.map { $0 / 40 })
-    let large = try model.boundary(in: data, resolution: 128)
+    let large = try model.boundary(in: data, sampleIDs: data.ids, resolution: 128)
     #expect(large.grid.count == 16384)
-    let small = try model.boundary(in: data, resolution: 17)
+    let small = try model.boundary(in: data, sampleIDs: data.ids, resolution: 17)
     for (i, point) in small.grid.enumerated() {
         #expect(point.x == -1 + Float(i % 17) / 8)
         #expect(point.y == Float(i / 17) / 16)
@@ -95,4 +95,23 @@ private func verifyStats(_ stats: ValueStatistics, _ values: [Float]) {
         #expect(point.predictedClass == (z >= 0 ? 1 : 0))
     }
     #expect(trainer.trainingSnapshot() == saved)
+}
+
+@Test func unselectedOutliersDoNotChangeGrid() throws {
+    let model = try makeTrainer(.binaryPoints, points(), epochs: 1).modelSnapshot()
+    func data(_ outlier: Float, _ label: Int) throws -> Dataset {
+        try Dataset(name: "Selection", version: 1, ids: [90, 13, 7],
+                    features: matrix(3, 2, [1, 2, outlier, -outlier, -3, 5]),
+                    targets: .classes([0, label, 1]))
+    }
+    let a = try data(100, 1)
+    let b = try data(-1000, 0)
+    let first = try model.boundary(in: a, sampleIDs: [7,90], resolution: 17)
+    let second = try model.boundary(in: b, sampleIDs: [7,90], resolution: 17)
+    #expect(first == second)
+    #expect(first.samples.map(\.id) == [7,90] && first.samples.map(\.label) == [1,0])
+    #expect(first.xRange == -3...1 && first.yRange == 2...5)
+    for ids in [[], [90,90], [9]] {
+        #expect(throws: EngineError.self) { try model.boundary(in: a, sampleIDs: ids) }
+    }
 }

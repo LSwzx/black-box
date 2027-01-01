@@ -45,7 +45,7 @@ extension TrainingSnapshot {
         var streams = RandomState(seed: config.seed, generated: data.generationState)
         let expected = try Partitions(data, task: config.network.task, policy: config.split,
                                       random: &streams.split)
-        guard partitions == expected, permutation.sorted() == expected.training,
+        guard partitions == expected, permutation.count == expected.training.count,
               random.split == streams.split, random.generation == streams.generation else {
             throw EngineError.invalidSnapshot("partitions")
         }
@@ -63,6 +63,20 @@ extension TrainingSnapshot {
         let completedSteps = c.nextOffset == n ? steps : c.nextOffset / k
         guard c.step == UInt64((c.epoch-1)*steps + completedSteps)
         else { throw EngineError.invalidSnapshot("step") }
+
+        // v1 初始化每个权重消耗一个随机数，偏置不消耗。只重放整数流，
+        // 避免跨系统比较浮点参数。先验证轮次与历史长度，避免按非法游标循环。
+        for layer in model.parameters {
+            for _ in layer.weight.values.indices { _ = streams.initialization.next() }
+        }
+        var order = expected.training
+        for epoch in 1...c.epoch {
+            if epoch > 1 { order = expected.training }
+            streams.shuffle.shuffle(&order)
+        }
+        guard random == streams, permutation == order else {
+            throw EngineError.invalidSnapshot("shuffle")
+        }
 
         func counts(_ ids: [Int]) -> [Int] {
             guard case .classes(let labels) = data.targets else { return [] }
@@ -157,16 +171,6 @@ extension Trainer {
             else { throw EngineError.invalidSnapshot("initialState") }
         }
 
-        // 在临时流上复核排列与状态，避免错误游标静默改变下一个批次。
-        var check = random
-        var order = permutation
-        for _ in 1..<c.epoch {
-            order = partitions.training
-            check.shuffle.shuffle(&order)
-        }
-        guard saved.random == check, saved.permutation == order else {
-            throw EngineError.invalidSnapshot("shuffle")
-        }
         network = try saved.model.restoredNetwork()
         optimizer = try Optimizer(config: config.optimizer, parameters: network.parameters,
                                   restoring: saved.optimizer, step: c.step)

@@ -107,15 +107,19 @@ public struct DecisionBoundary: Sendable, Equatable {
 }
 
 extension ModelSnapshot {
-    public func boundary(in data: Dataset, resolution: Int = 64) throws -> DecisionBoundary {
+    /// 模型本身不保存数据分区，调用方必须显式选择样本。坐标范围也只来自所选行。
+    public func boundary(in data: Dataset, sampleIDs: [Int], resolution: Int = 64) throws -> DecisionBoundary {
         guard (2...128).contains(resolution) else { throw EngineError.invalid("resolution") }
         guard network.task == .binaryPoints, case .classes(let labels) = data.targets,
               data.features.shape == .matrix(rows: data.ids.count, columns: 2)
         else { throw EngineError.invalid("boundaryTask") }
-        try data.targets.validate(task: .binaryPoints, count: data.ids.count)
+        guard !sampleIDs.isEmpty, sampleIDs.count <= data.ids.count, Set(sampleIDs).count == sampleIDs.count
+        else { throw EngineError.invalid("sampleCount") }
         let model = try restoredNetwork()
-        let points = data.ids.enumerated().map { i, id in
-            LabeledPoint(id: id, x: data.features.values[i*2], y: data.features.values[i*2+1], label: labels[i])
+        let points = try sampleIDs.map { id -> LabeledPoint in
+            guard let i = data.indices[id] else { throw EngineError.invalid("sampleID") }
+            guard labels[i] == 0 || labels[i] == 1 else { throw EngineError.invalid("labels") }
+            return LabeledPoint(id: id, x: data.features.values[i*2], y: data.features.values[i*2+1], label: labels[i])
         }
         let xs = try ValueStatistics(points.map(\.x))
         let ys = try ValueStatistics(points.map(\.y))

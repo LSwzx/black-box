@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "StorageCore",
+    platforms: [.macOS(.v13), .iOS(.v16)],
     products: [.library(name: "StorageCore", targets: ["StorageCore"])],
     dependencies: [],
     targets: [
