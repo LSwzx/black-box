@@ -21,6 +21,13 @@ private func verifyStats(_ stats: ValueStatistics, _ values: [Float]) {
     for (i, id) in ids.enumerated() {
         let raw = try data.batch([id][...], normalized: data.features).features
         let direct = try model.predict(raw)
+        let pass = try model.forwardTrace(in: data, sampleID: id)
+        #expect(pass.rawInput == Array(raw.values))
+        let normalized = try model.preprocessing.apply(raw)
+        #expect(pass.layers[0].neuronValues == Array(normalized.values))
+        #expect(pass.layers.dropFirst().map(\.neuronValues) == snapshots[i].layers.map(\.neuronValues))
+        #expect(pass.layers.last?.neuronValues == Array(direct.values))
+        #expect(pass.prediction == .category(direct.values[0] >= 0 ? 1 : 0))
         #expect(snapshots[i].rawOutput == Array(direct.values))
         let single = try model.activations(input: Array(raw.values))
         #expect(single.layers == snapshots[i].layers)

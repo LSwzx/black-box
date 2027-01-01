@@ -114,3 +114,30 @@ private func directory() -> URL {
     let good = try await app.experiments.list()
     #expect(good.map(\.id) == [restored])
 }
+
+@Test func readOnlyForwardTraceAcrossTasks() async throws {
+    let root = directory()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let app = try BlackBox(root: root)
+    for preset in Preset.allCases {
+        let id = try await app.experiments.create(name: "Trace", config: .demo(preset))
+        let charts = try await app.analysis.inspect(id)
+        let sample = try #require(charts.sampleIDs.first)
+        let trace = try await charts.forwardTrace(sampleID: sample)
+        let original = try await charts.activations(input: trace.rawInput)
+        #expect(trace.layers.dropFirst().map(\.neuronValues) == original.layers.map(\.neuronValues))
+        #expect(trace.preactivations.last == original.rawOutput)
+        #expect(trace.layers.count == original.layers.count + 1)
+        let excluded = try #require((0..<500).first { !charts.sampleIDs.contains($0) })
+        await #expect(throws: ComputationFailure.self) { try await charts.forwardTrace(sampleID: excluded) }
+        switch preset {
+        case .sine: #expect(trace.prediction == .value(original.rawOutput[0]))
+        case .mnist:
+            let highest = try #require(original.rawOutput.max())
+            #expect(trace.prediction == .category(original.rawOutput.firstIndex(of: highest)!))
+        default: #expect(trace.prediction == .category(original.rawOutput[0] >= 0 ? 1 : 0))
+        }
+        let after = try await app.experiments.detail(id)
+        #expect(after.status == .ready && after.history.isEmpty && after.cursor.step == 0)
+    }
+}

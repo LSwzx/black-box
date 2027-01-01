@@ -23,6 +23,7 @@ struct NetworkExplorer: View {
             }
             Divider()
             if let snapshot = model.snapshot {
+                Playback(snapshot: snapshot, model: model)
                 NetworkCanvas(snapshot: snapshot, model: model)
                 Divider()
                 HStack {
@@ -42,6 +43,7 @@ struct NetworkExplorer: View {
         .inspector(isPresented: $model.inspector) {
             if let view = model.snapshot {
                 LayerInspector(snapshot: view, model: model)
+                    .background(.background)
                     .inspectorColumnWidth(min: 245, ideal: 272, max: 350)
             }
         }
@@ -66,6 +68,16 @@ struct LayerInspector: View {
                 Stepper("Neuron \(item.unit+1) of \(snapshot.widths[layer])",
                         value: Binding(get: { item.unit }, set: { model.select(layer,$0,from:item.source) }),
                         in: 0...(snapshot.widths[layer]-1))
+                if let value = model.value(layer, item.unit), let trace = model.trace {
+                    if layer == 0 {
+                        LabeledContent("Raw input", value: String(trace.rawInput[item.unit]))
+                        LabeledContent("Normalized", value: String(value))
+                    } else {
+                        LabeledContent("Weighted sum + bias", value: trace.preactivations[layer-1][item.unit].readout)
+                        LabeledContent("Activation", value: String(value))
+                            .help("The signal sent to the next layer.")
+                    }
+                } else { Text("Step to this layer to reveal its values.").overline() }
                 if layer > 0 {
                     let matrix = snapshot.weights[layer-1]
                     LabeledContent("Bias", value: matrix.biases[item.unit].readout)

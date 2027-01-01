@@ -56,3 +56,11 @@ public struct Charts: Sendable {
         try view.boundary(resolution: resolution)
     }
 }
+
+public typealias ForwardTrace = ForwardPassTrace
+
+extension Charts {
+    public func forwardTrace(sampleID: Int) async throws -> ForwardTrace {
+        try view.forwardTrace(sampleID: sampleID)
+    }
+}

@@ -57,6 +57,8 @@ struct Workspace: View {
                 }
             }
             .listStyle(.sidebar)
+            .scrollContentBackground(.hidden)
+            .background(.background)
             .navigationSplitViewColumnWidth(min: 176, ideal: 198, max: 245)
             .safeAreaInset(edge: .bottom) {
                 LanguagePicker(language: $language, title: language.string("Language"))

@@ -152,3 +152,44 @@ extension ModelSnapshot {
             yRange: ys.minimum...ys.maximum, resolution: resolution, grid: grid)
     }
 }
+
+/// 单次只读前向计算。第 0 层是预处理后的输入，其余层与参数矩阵一一对应。
+public struct ForwardPassTrace: Sendable, Equatable {
+    public enum Prediction: Sendable, Equatable {
+        case category(Int)
+        case value(Float)
+    }
+    public let sampleID: Int
+    public let rawInput: [Float]
+    public let layers: [LayerActivationSnapshot]
+    public let preactivations: [[Float]]
+    public let prediction: Prediction
+}
+
+extension ModelSnapshot {
+    public func forwardTrace(in data: Dataset, sampleID: Int) throws -> ForwardPassTrace {
+        let raw = try data.batch([sampleID][...], normalized: data.features).features
+        let pass = try restoredNetwork().forwardForTraining(preprocessing.apply(raw))
+        let layers = try pass.activations.enumerated().map { index, tensor in
+            let values = Array(tensor.values)
+            return LayerActivationSnapshot(layerIndex: index, neuronValues: values,
+                                           statistics: try ValueStatistics(values))
+        }
+        guard let output = layers.last?.neuronValues, let first = output.first else {
+            throw EngineError.invalid("output")
+        }
+        let prediction: ForwardPassTrace.Prediction
+        switch network.task {
+        case .binaryPoints: prediction = .category(first >= 0 ? 1 : 0)
+        case .mnist:
+            guard let best = output.indices.max(by: { output[$0] < output[$1] }) else {
+                throw EngineError.invalid("output")
+            }
+            prediction = .category(best)
+        case .sine: prediction = .value(first)
+        }
+        return ForwardPassTrace(sampleID: sampleID, rawInput: Array(raw.values), layers: layers,
+                                preactivations: pass.preactivations.map { Array($0.values) },
+                                prediction: prediction)
+    }
+}

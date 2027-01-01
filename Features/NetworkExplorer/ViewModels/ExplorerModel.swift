@@ -37,11 +37,51 @@ final class ExplorerModel {
     var inspector = true
     var failed = false
     var limit = 8
-    var active: Int? { nil }
-    func value(_ layer: Int, _ unit: Int) -> Float? { nil }
+    private(set) var trace: ForwardTrace?
+    var sampleID: Int?
+    var playing = false
+    var step = 0
+    var traceError = false
+    var active: Int? { trace.map { min(step, $0.layers.count - 1) } }
+    var finished: Bool { trace.map { step == $0.layers.count } ?? false }
+
+    func value(_ layer: Int, _ unit: Int) -> Float? {
+        guard let trace, layer <= step else { return nil }
+        return trace.layers[layer].neuronValues[unit]
+    }
+
+    func reset() {
+        playing = false
+        step = 0
+        probe = Probe(layer: 0, unit: 0)
+        if !offsets.isEmpty { offsets[0] = 0 }
+    }
+
+    func advance() {
+        guard trace != nil, !finished else { return }
+        step += 1
+        if finished { playing = false }
+        else { probe = Probe(layer: step, unit: offsets[step]) }
+    }
+
+    func loadSample(_ id: Int, in snapshot: NetworkSnapshot) async {
+        reset()
+        trace = nil
+        traceError = false
+        do {
+            let result = try await snapshot.charts.forwardTrace(sampleID: id)
+            try Task.checkCancellation()
+            trace = result
+        } catch {
+            if !Task.isCancelled { traceError = true }
+        }
+    }
 
     func open(_ id: UUID, api: BlackBoxApplication.BlackBox) async {
         snapshot = nil
+        sampleID = nil
+        trace = nil
+        playing = false
         failed = false
         do {
             let view = try await NetworkSnapshot.load(id: id, api: api)
@@ -49,6 +89,7 @@ final class ExplorerModel {
             offsets = Array(repeating: 0, count: view.names.count)
             probe = Probe(layer: 1, unit: 0)
             snapshot = view
+            sampleID = view.charts.sampleIDs.first
         } catch {
             if !Task.isCancelled { failed = true }
         }

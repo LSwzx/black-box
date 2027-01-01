@@ -26,3 +26,10 @@ public struct ModelInspection: Sendable {
         try model.boundary(in: data, sampleIDs: sampleIDs, resolution: resolution)
     }
 }
+
+extension ModelInspection {
+    public func forwardTrace(sampleID: Int) throws -> ForwardPassTrace {
+        guard sampleIDs.contains(sampleID) else { throw EngineError.invalid("sampleID") }
+        return try model.forwardTrace(in: data, sampleID: sampleID)
+    }
+}
