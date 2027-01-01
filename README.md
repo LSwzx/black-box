@@ -2,7 +2,9 @@
 
 > 一个从零实现的小型神经网络实验台：**自己搭、自己跑、自己看，AI 只给建议。**
 
-**阶段 4.6 已完成四个离线核心包及 BlackBoxApplication 应用接口包。** Windows 使用 Swift 6.4.4。应用界面和 Apple 平台接入尚未开始。参见[架构](Documentation/ARCHITECTURE.md)、[联合验收](Documentation/INTEGRATION_TEST_REPORT.md)和 [AI 使用记录](Documentation/AI_USAGE_LOG.md)。
+**阶段五已建立 macOS 原生实验台。** 在 Xcode 27 中打开 [BlackBox.xcodeproj](BlackBox.xcodeproj)，选择 BlackBox 方案和 My Mac，按 ⌘R 运行。最低系统为 macOS 14。首次创建实验库时自动导入随应用提供的真实已完成实验 Noisy Points。
+
+从 Dashboard 打开示例详情，在 Training Monitor 查看已保存的训练损失，再进入 Researcher 阅读离线建议。Network Builder 支持用预设保存实验草稿。本阶段尚未提供训练控制或自定义层编辑器。详见[工程决策及验收记录](Documentation/decisions/0003-macos-app.md)和 [AI 使用记录](Documentation/AI_USAGE_LOG.md)。
 
 在仓库根目录可离线执行以下命令。
 
@@ -18,7 +20,7 @@ swift test --package-path Tests/Integration -c release
 
 ## 后端调用与验收
 
-仅导入 `BlackBoxApplication` 即可创建实验，订阅进度，按轮查询指标，读取权重、激活值和二维决策网格，并在确认建议后创建对照实验。图表由后续界面绘制。模型回看仅限实际保留的检查点。
+仅导入 `BlackBoxApplication` 即可创建实验，订阅进度，按轮查询指标，读取权重、激活值和二维决策网格，并在确认建议后创建对照实验。当前应用提供基础训练损失曲线。模型回看仅限实际保留的检查点。
 
 - [应用接口示例](Documentation/APPLICATION_API_DESIGN.md) · [可视化约定](Documentation/VISUALIZATION_API_DESIGN.md) · [训练事件](Documentation/TRAINING_EVENT_API_DESIGN.md)
 - [封板结果与完整测试记录](Documentation/BACKEND_FINALIZATION_REPORT.md)
@@ -49,20 +51,22 @@ Black Box 是一个从零实现的小型神经网络实验台。用户可以自�
 
 ```
 black-box/                    # 本仓库根即项目根
+├── BlackBox.xcodeproj/       # 仅有 macOS 应用目标，使用共享方案 BlackBox
 ├── App/                      # 应用入口、导航、依赖装配（组合根）
 ├── Features/                 # 五个功能模块（SwiftUI + MVVM，属于 App target）
 │   ├── Dashboard/            # 概览与入口
-│   ├── NetworkBuilder/       # 搭建网络、配置训练参数
-│   ├── TrainingMonitor/      # 曲线、训练/验证对比、混淆矩阵、可选热力图
+│   ├── NetworkBuilder/       # 预设选择、网络结构预览和新建草稿
+│   ├── TrainingMonitor/      # 已保存轮次的训练损失曲线
 │   ├── ExperimentManager/    # 实验列表、保存、复现、并排比较
-│   └── Researcher/           # 展示诊断、证据与建议
+│   └── Researcher/           # 展示只读诊断与建议
 ├── Packages/                 # 五个本地 Swift Package（纯逻辑，不依赖 UI）
 │   ├── NeuralEngine/         # 神经网络计算、同步训练、指标与快照
 │   ├── ExperimentCore/       # 实验配置、后台任务编排、实验记录与只读摘要
 │   ├── ResearchCore/         # 本地规则/统计诊断，只读（含 Tests/）
 │   ├── BlackBoxApplication/  # 实验、训练、分析的统一调用入口
 │   └── StorageCore/          # 分代持久化、校验与恢复（含 Tests/）
-├── Resources/                # 资源与内置示例数据集
+├── Shared/                   # 界面组件、主题与本地实验库装配
+├── Resources/                # 应用图标，示例和数据由 ExperimentCore 提供
 ├── Documentation/            # 架构、路线图、测试策略、环境记录、决策记录
 └── Tests/                    # 联合测试与后续应用层测试：App 级集成验收与 Feature 的 ViewModel 单测
 ```
@@ -72,7 +76,7 @@ black-box/                    # 本仓库根即项目根
 - [ROADMAP](Documentation/ROADMAP.md) 和初始架构保留为历史规划。阶段三采用 Float，由 NeuralEngine 负责同步训练和指标，先在 Windows 验证核心包，再接入 Apple 平台。
 - 核心包自己的单元测试按 SwiftPM 惯例放在 `Packages/<Name>/Tests/<Name>Tests/`（SwiftPM 要求测试源文件位于包目录内）；根目录 `Tests/Integration` 放独立验收工程，其余根测试目录留给应用层。原因见 [TESTING.md](Documentation/TESTING.md)。
 
-## MVP 功能范围
+## MVP 规划范围（并非全部已在界面实现）
 
 1. **NeuralEngine**：自主实现前向传播、反向传播；ReLU / Sigmoid / Tanh；MSE / 交叉熵；SGD / Adam；L2 正则化；数值梯度检验。
 2. **NetworkBuilder**：1～3 个隐藏层，每层 4～64 个神经元，可配置激活函数和训练参数。
