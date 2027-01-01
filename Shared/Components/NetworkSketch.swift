@@ -27,33 +27,23 @@ struct NetworkSketch: View {
                             y: (size.height - 20) / 2 + (CGFloat(node) - CGFloat(count - 1) / 2) * gap)
                 }
             }
-            let sky = Color(red: 0.49, green: 0.80, blue: 1)
-            let mint = Color(red: 0.42, green: 1, blue: 0.83)
             for (index, layer) in layers.enumerated() {
-                let hue = index == layers.count - 1 ? mint : (index == 0 ? Color.white : sky)
                 if index > 0 {
-                    for (a, start) in layers[index - 1].enumerated() {
-                        for (b, end) in layer.enumerated() {
-                            let active = (a + b * 3 + index) % 5 == 1
-                            var path = Path()
-                            path.move(to: start)
-                            path.addLine(to: end)
-                            context.stroke(path, with: .color(active ? mint.opacity(0.72) : sky.opacity(0.25)),
-                                           lineWidth: active ? 1.25 : 0.75)
+                    var lines = Path()
+                    for start in layers[index-1] {
+                        for end in layer {
+                            lines.move(to: start)
+                            lines.addLine(to: end)
                         }
                     }
+                    context.stroke(lines, with: .color(.secondary.opacity(0.48)), lineWidth: 0.8)
                 }
                 for point in layer {
-                    func dot(_ r: CGFloat) -> Path {
-                        Path(ellipseIn: CGRect(x: point.x-r, y: point.y-r, width: 2*r, height: 2*r))
-                    }
-                    context.fill(dot(11), with: .color(hue.opacity(0.08)))
-                    context.fill(dot(radius + 1), with: .color(Lab.ink))
-                    context.stroke(dot(radius), with: .color(hue), lineWidth: 1.6)
-                    context.fill(dot(1.6), with: .color(hue))
+                    let circle = Path(ellipseIn: CGRect(x: point.x-radius, y: point.y-radius, width: radius*2, height: radius*2))
+                    context.fill(circle, with: .color(index == layers.count-1 ? Lab.mint : Lab.blue))
                 }
                 let label = Text(String(widths[index])).font(.system(size: 11, weight: .medium, design: .monospaced))
-                    .foregroundColor(.white.opacity(0.8))
+                    .foregroundStyle(.primary)
                 context.draw(label, at: CGPoint(x: 23 + CGFloat(index) * step, y: size.height - 8))
             }
         }
@@ -72,22 +62,6 @@ struct NetworkPanel<Content: View>: View {
                 .frame(maxWidth: .infinity).frame(height: 180)
                 .help("Layer sizes are shown below each column. Wide layers are condensed.")
         }
-        .padding(.vertical, 24).padding(.horizontal, 30)
-        .foregroundStyle(.white)
-        .background {
-            ZStack {
-                LinearGradient(colors: [Lab.ink, Color(red: 0.13, green: 0.17, blue: 0.37),
-                                        Color(red: 0.10, green: 0.25, blue: 0.36)],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
-                Canvas { context, size in
-                    for x in stride(from: 8.0, to: size.width, by: 16) {
-                        for y in stride(from: 8.0, to: size.height, by: 16) {
-                            context.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 1.5, height: 1.5)),
-                                         with: .color(.white.opacity(0.13 * x / size.width)))
-                        }
-                    }
-                }
-            }
-        }.clipShape(.rect(cornerRadius: 19))
+        .padding(.vertical, 8)
     }
 }

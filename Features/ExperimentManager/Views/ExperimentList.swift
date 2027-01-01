@@ -20,9 +20,9 @@ struct ExperimentList: View {
                             ExperimentRow(item: item)
                             if item.id != visible.last?.id { Divider().padding(.leading, 66) }
                         }
-                    }.surface()
+                    }
                 }
-            }.padding(32)
+            }.padding(Lab.inset)
         }
         .searchable(text: $model.query, prompt: Text(verbatim: language.string("Search experiments")))
     }

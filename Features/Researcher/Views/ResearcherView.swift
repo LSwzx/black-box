@@ -22,7 +22,7 @@ struct ResearcherView: View {
                                     .overline().foregroundStyle(.secondary)
                                 Text(LocalizedStringKey(item.heading)).font(.title2.bold())
                                 Text(LocalizedStringKey(item.advice))
-                            }.padding(22).frame(maxWidth: .infinity, alignment: .leading).surface()
+                            }.padding(22).frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
                 } else if model.failed { Text("This experiment could not be analyzed.") }

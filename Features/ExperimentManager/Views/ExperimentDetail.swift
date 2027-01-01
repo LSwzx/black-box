@@ -19,12 +19,12 @@ struct ExperimentDetail: View {
                         }
                         NetworkPanel(widths: record.config.widths) {
                             VStack(alignment: .leading, spacing: 14) {
-                                Text("Network architecture").overline().foregroundStyle(.white.opacity(0.7))
+                                Text("Network architecture").overline()
                                 Text(LocalizedStringKey(record.config.dataset.title)).font(.title.bold())
                                 Text(record.config.training.network.hidden.map { "\($0.width) × \($0.activation.rawValue.uppercased())" }
                                     .joined(separator: "   →   ")).font(.headline)
                                 Text("Created \(record.created, format: .dateTime.month().day().year())")
-                                    .foregroundStyle(.white.opacity(0.75))
+                                    .foregroundStyle(.secondary)
                             }
                         }
                         HStack(alignment: .top, spacing: 16) {
@@ -33,7 +33,7 @@ struct ExperimentDetail: View {
                                 LabeledContent("Optimizer") { Text(LocalizedStringKey(record.optimizerTitle)) }
                                 LabeledContent("Batch size", value: String(record.config.training.batchSize))
                                 LabeledContent("Seed", value: String(record.config.training.seed))
-                            }.padding(20).frame(maxWidth: .infinity, alignment: .leading).surface()
+                            }.padding(20).frame(maxWidth: .infinity, alignment: .leading)
                             VStack(alignment: .leading, spacing: 14) {
                                 Text("Training").font(.title3.bold())
                                 LabeledContent("Saved epochs", value: "\(record.history.count) / \(record.config.training.epochs)")
@@ -43,13 +43,13 @@ struct ExperimentDetail: View {
                                     LabeledContent("Validation loss", value: last.validation.dataLoss,
                                                    format: .number.precision(.fractionLength(4)))
                                 } else { Text("No training results yet.").foregroundStyle(.secondary) }
-                            }.padding(20).frame(maxWidth: .infinity, alignment: .leading).surface()
+                            }.padding(20).frame(maxWidth: .infinity, alignment: .leading)
                         }
                         HStack {
                             Button("Training Monitor", systemImage: Page.monitor.icon) { route.show(.monitor, experiment: id) }
                             Button("Researcher", systemImage: Page.researcher.icon) { route.show(.researcher, experiment: id) }
                         }.controlSize(.large)
-                    }.padding(30)
+                    }.padding(Lab.inset)
                 }.navigationTitle(record.name)
             } else if model.failed {
                 ContentUnavailableView("Could not load this experiment", systemImage: "exclamationmark.triangle")

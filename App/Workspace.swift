@@ -4,7 +4,7 @@ import BlackBoxApplication
 enum Page: String, CaseIterable, Identifiable {
     case dashboard = "Dashboard"
     case library = "Experiments"
-    case builder = "Network Builder"
+    case builder = "Create Experiment"
     case monitor = "Training Monitor"
     case researcher = "Researcher"
 
@@ -36,31 +36,29 @@ final class Navigation {
 struct Workspace: View {
     @Binding var language: InterfaceLanguage
     @State private var library = Library()
-    @State private var route = Navigation()
+    @Bindable var route: Navigation
 
     var body: some View {
         NavigationSplitView {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 9) {
-                    Image(nsImage: NSApplication.shared.applicationIconImage)
-                        .resizable().frame(width: 38, height: 38)
-                    Text("Black Box").font(.system(size: 19, weight: .bold))
-                }.padding(.top, 12).padding(.bottom, 18)
-                groupTitle("Workspace")
-                link(.dashboard)
-                link(.library)
-                groupTitle("Lab").padding(.top, 18)
-                link(.builder)
-                link(.monitor)
-                link(.researcher)
-                Spacer()
-                LanguagePicker(language: $language, title: language.string("Language"))
-                    .padding(.horizontal, 8)
-                Label("Local workspace", systemImage: "internaldrive")
-                    .font(.callout).foregroundStyle(.secondary).padding(10)
+            List(selection: Binding<Page?>(get: { route.page }, set: { value in
+                if let value, value != route.page { route.show(value) }
+            })) {
+                Section("Workspace") {
+                    link(.dashboard)
+                    link(.library).badge(library.rows.count)
+                }
+                Section("Lab") {
+                    link(.builder)
+                    link(.monitor)
+                    link(.researcher)
+                }
             }
-            .padding(.horizontal, 12).padding(.bottom, 10)
-            .navigationSplitViewColumnWidth(min: 200, ideal: 214, max: 265)
+            .listStyle(.sidebar)
+            .navigationSplitViewColumnWidth(min: 176, ideal: 198, max: 245)
+            .safeAreaInset(edge: .bottom) {
+                LanguagePicker(language: $language, title: language.string("Language"))
+                    .padding(14)
+            }
         } detail: {
             NavigationStack(path: $route.path) {
                 Group {
@@ -92,8 +90,8 @@ struct Workspace: View {
             .toolbar {
                 if route.page != .builder || !route.path.isEmpty {
                     ToolbarItem(placement: .primaryAction) {
-                        Button("New Experiment", systemImage: "plus") { route.show(.builder) }
-                            .labelStyle(.titleAndIcon).keyboardShortcut("n", modifiers: .command)
+                        Button("Create Experiment", systemImage: "plus") { route.show(.builder) }
+                            .labelStyle(.titleAndIcon)
                     }
                 }
             }
@@ -104,31 +102,7 @@ struct Workspace: View {
         .task { await library.refresh() }
     }
 
-    private func groupTitle(_ title: LocalizedStringKey) -> some View {
-        Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-            .padding(.leading, 10).padding(.bottom, 3)
-    }
-
     private func link(_ page: Page) -> some View {
-        let selected = route.page == page
-        return Button { route.show(page) } label: {
-            HStack(spacing: 9) {
-                Image(systemName: page.icon).frame(width: 18)
-                    .foregroundStyle(selected ? Color.white : Color.accentColor)
-                Text(LocalizedStringKey(page.rawValue)).lineLimit(1)
-                Spacer(minLength: 0)
-                if page == .library {
-                    Text(String(library.rows.count)).font(.caption.monospacedDigit())
-                        .opacity(0.8)
-                }
-            }
-            .font(.system(size: 13, weight: selected ? .semibold : .regular))
-            .padding(.horizontal, 10).frame(height: 35)
-            .foregroundStyle(selected ? Color.white : Color.primary)
-            .background(selected ? Lab.blue : Color.clear, in: .rect(cornerRadius: 10))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
+        Label(LocalizedStringKey(page.rawValue), systemImage: page.icon).tag(page)
     }
 }

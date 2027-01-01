@@ -16,12 +16,12 @@ struct NetworkBuilder: View {
                 if let config = model.config {
                     NetworkPanel(widths: config.widths) {
                         VStack(alignment: .leading, spacing: 14) {
-                            Text("Network preview").overline().foregroundStyle(.white.opacity(0.7))
+                            Text("Network preview").overline()
                             Text(LocalizedStringKey(model.preset.title)).font(.title.bold())
                             Text(config.training.network.hidden.map { "\($0.width) × \($0.activation.rawValue.uppercased())" }
                                 .joined(separator: "   →   ")).font(.headline)
                             Text("\(config.training.epochs) epochs   ·   Batch size \(config.training.batchSize)")
-                                .foregroundStyle(.white.opacity(0.75))
+                                .foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -34,7 +34,7 @@ struct NetworkBuilder: View {
                     Picker("Dataset", selection: $model.preset) {
                         ForEach(Preset.allCases, id: \.self) { preset in Text(LocalizedStringKey(preset.title)).tag(preset) }
                     }.pickerStyle(.segmented)
-                }.padding(22).surface().controlSize(.large)
+                }.padding(22).controlSize(.large)
                 HStack {
                     if model.trimmed.count > 100 { Text("Use up to 100 characters.").foregroundStyle(.orange) }
                     if let error = model.error { Text(LocalizedStringKey(error)).foregroundStyle(.red) }
@@ -49,7 +49,7 @@ struct NetworkBuilder: View {
                     }.buttonStyle(.borderedProminent).controlSize(.large)
                         .keyboardShortcut(.defaultAction).disabled(!model.valid)
                 }
-            }.padding(30).disabled(model.saving)
+            }.padding(Lab.inset).disabled(model.saving)
         }
     }
 }

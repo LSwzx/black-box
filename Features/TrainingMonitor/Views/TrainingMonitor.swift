@@ -43,7 +43,7 @@ struct TrainingMonitor: View {
                 } else if model.failed {
                     Text("Training history is unavailable.")
                 } else { ProgressView() }
-            }.padding(24).frame(maxWidth: .infinity, alignment: .leading).surface()
+            }.padding(24).frame(maxWidth: .infinity, alignment: .leading)
                 .task(id: id) { await model.load(id, using: api) }
         }
     }
