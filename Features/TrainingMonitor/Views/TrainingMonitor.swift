@@ -40,7 +40,7 @@ struct TrainingMonitor: View {
                 HStack {
                     Picker("Experiment", selection: Binding(get: { id }, set: { route.focus = $0 })) {
                         ForEach(rows, id: \.id) { row in Text(row.name ?? "").tag(Optional(row.id)) }
-                    }.frame(maxWidth: 350).disabled(model.locked)
+                    }.frame(maxWidth: 270, alignment: .leading).disabled(model.locked)
                     if id == library.exampleID { Text("Bundled example").overline() }
                     Spacer()
                     if let record = model.record {
@@ -99,12 +99,20 @@ struct TrainingMonitor: View {
                         perform(record.canStart ? .start : .resume)
                     }.buttonStyle(.borderedProminent)
                 }
+                if !model.running && !record.canStart && record.continuation != .resumeExactly {
+                    TrainingEntry(record: record)
+                }
                 if model.running || record.continuation == .resumeExactly {
                     Button("Cancel", role: .destructive) { confirmCancel = true }
                 }
             }.monospacedDigit().disabled(model.busy)
             ProgressView(value: Double(model.points.count), total: Double(options.epochs))
-            if record.continuation == .restartOnly {
+            HStack {
+                Button("Explore Network", systemImage: Page.explore.icon) { route.show(.explore, experiment: record.id) }
+                Button("Researcher", systemImage: Page.researcher.icon) { route.show(.researcher, experiment: record.id) }
+                Spacer()
+            }
+            if record.continuation == .restartOnly && !model.running {
                 Text("This run needs a fresh copy for the current environment.").overline()
             }
         }

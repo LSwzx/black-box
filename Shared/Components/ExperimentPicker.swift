@@ -16,14 +16,14 @@ struct ExperimentPicker<Content: View>: View {
                 if rows.isEmpty {
                     ContentUnavailableView("No readable experiments", systemImage: "tray")
                 } else {
-                    Picker("Experiment", selection: Binding(get: { selection ?? rows[0].id }, set: { selection = $0 })) {
+                    Picker("Experiment", selection: Binding(get: { selection ?? rows[0].id }, set: { selection = $0; route.focus = $0 })) {
                         ForEach(rows, id: \.id) { row in
                             (row.name.map { Text(verbatim: $0) } ?? Text("Untitled")).tag(row.id)
                         }
                     }.controlSize(.large).frame(maxWidth: 440, alignment: .leading)
                     if let selection { content(selection) }
                 }
-            }.frame(maxWidth: .infinity, alignment: .leading).padding(30)
+            }.frame(maxWidth: .infinity, alignment: .leading).padding(Lab.inset)
         }
         .onChange(of: rows.map(\.id), initial: true) { _, ids in
             if let focus = route.focus, ids.contains(focus) { selection = focus }

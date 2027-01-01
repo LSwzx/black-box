@@ -67,7 +67,7 @@ struct NetworkCanvas: View {
                                 if i == 0 { Text("Input") }
                                 else if i == widths.count-1 { Text("Output") }
                                 else { Text("Hidden \(i)") }
-                                Text("\(widths[i]) · \(snapshot.names[i])")
+                                Text(i == 0 ? String(widths[i]) : "\(widths[i]) · \(snapshot.names[i])")
                                     .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                             }.fontWeight(.semibold)
                         }.buttonStyle(.plain).foregroundStyle(active == i ? Color.accentColor : .primary)
@@ -106,9 +106,9 @@ struct NetworkCanvas: View {
                                     line.move(to: diagram.point(layer-1,i))
                                     line.addLine(to: diagram.point(layer,j))
                                     let color = weight == 0 ? Color.secondary : (weight > 0 ? Lab.positive : Lab.negative)
-                                    let opacity = selected ? 0.98 : (limit > 8 ? 0.045 : 0.13 + 0.46*magnitude)
+                                    let opacity = selected ? 0.98 : (limit > 8 ? 0.045 : 0.20 + 0.46*magnitude)
                                     context.stroke(line, with: .color(color.opacity(opacity)),
-                                                   lineWidth: selected ? 2.3 : 0.5 + magnitude * 1.4)
+                                                   lineWidth: 0.65 + magnitude * 2.1)
                                 }
                             }
                         }
@@ -131,8 +131,12 @@ struct NetworkCanvas: View {
                     }
                     .frame(width: geo.size.width, height: height)
                     .contentShape(Rectangle())
-                    .onTapGesture { point in
-                        if let hit = diagram.hit(point) { model.select(hit.layer, hit.unit, from: hit.source) }
+                    .overlay {
+                        PlotHitArea { point in
+                            if let hit = diagram.hit(point) {
+                                model.select(hit.layer, hit.unit, from: hit.source)
+                            }
+                        }
                     }
                     .accessibilityLabel("Network layer sizes, \(widths.map(String.init).joined(separator: ", "))")
                 }

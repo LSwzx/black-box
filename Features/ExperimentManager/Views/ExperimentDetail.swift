@@ -46,6 +46,8 @@ struct ExperimentDetail: View {
                             }.padding(20).frame(maxWidth: .infinity, alignment: .leading)
                         }
                         HStack {
+                            Button("Explore Network", systemImage: Page.explore.icon) { route.show(.explore, experiment: id) }
+                                .buttonStyle(.borderedProminent)
                             Button("Training Monitor", systemImage: Page.monitor.icon) { route.show(.monitor, experiment: id) }
                             Button("Researcher", systemImage: Page.researcher.icon) { route.show(.researcher, experiment: id) }
                         }.controlSize(.large)

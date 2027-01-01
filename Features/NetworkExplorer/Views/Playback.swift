@@ -14,6 +14,12 @@ struct Playback: View {
                         Text("#\(id)").tag(Optional(id))
                     }
                 }.fixedSize().help("Real inputs from the training split.")
+                if let id = model.sampleID, let index = snapshot.charts.sampleIDs.firstIndex(of: id) {
+                    Button("Next sample", systemImage: "chevron.right") {
+                        let ids = snapshot.charts.sampleIDs
+                        model.sampleID = ids[(index+1) % ids.count]
+                    }.labelStyle(.iconOnly).help("Next sample")
+                }
                 Spacer()
                 Button {
                     if model.finished { model.reset() }

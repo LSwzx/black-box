@@ -37,10 +37,12 @@ struct WeightMap: View {
                     context.stroke(Path(selection.insetBy(dx: 0.5, dy: 0.5)), with: .color(.primary), lineWidth: 1.5)
                 }
                 .contentShape(Rectangle())
-                .onTapGesture { p in
-                    let row = min(count-1, max(0,Int(p.y/h)))
-                    let col = min(matrix.columns-1, max(0,Int(p.x/w)))
-                    model.select(item.layer, col, from: start+row)
+                .overlay {
+                    PlotHitArea { p in
+                        let row = min(count-1, max(0,Int(p.y/h)))
+                        let col = min(matrix.columns-1, max(0,Int(p.x/w)))
+                        model.select(item.layer, col, from: start+row)
+                    }
                 }
             }.frame(height: min(196, max(50, CGFloat(count)*5)))
             Text("Rows: inputs · Columns: outputs").font(.caption).foregroundStyle(.secondary)

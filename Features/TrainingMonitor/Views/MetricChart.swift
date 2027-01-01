@@ -47,7 +47,8 @@ struct MetricChart: View {
                 }
             }
             .chartXAxisLabel("Epoch")
-            .chartYAxisLabel(title)
+            .chartYAxisLabel(title, position: .leading)
+            .chartXScale(range: .plotDimension(startPadding: 4, endPadding: 12))
             .chartYScale(domain: .automatic(includesZero: true))
             .chartXAxis { AxisMarks(values: .automatic(desiredCount: 5)) }
             .chartYAxis { AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) }

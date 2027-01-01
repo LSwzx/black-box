@@ -96,6 +96,11 @@ final class ExplorerModel {
     }
 
     func select(_ layer: Int, _ unit: Int, from source: Int? = nil) {
+        guard let snapshot, snapshot.names.indices.contains(layer),
+              (0..<snapshot.widths[layer]).contains(unit) else { return }
+        if let source, layer == 0 || !(0..<snapshot.widths[layer-1]).contains(source) { return }
+        playing = false
+        if trace != nil { step = max(step, layer) }
         probe = Probe(layer: layer, unit: unit, source: source)
         offsets[layer] = unit / limit * limit
         if let source { offsets[layer - 1] = source / limit * limit }

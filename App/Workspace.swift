@@ -111,6 +111,15 @@ struct Workspace: View {
     }
 
     private func link(_ page: Page) -> some View {
-        Label(LocalizedStringKey(page.rawValue), systemImage: page.icon).tag(page)
+        Button {
+            route.show(page)
+        } label: {
+            Label(LocalizedStringKey(page.rawValue), systemImage: page.icon)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .tag(page)
+        .listRowSeparator(.hidden)
     }
 }

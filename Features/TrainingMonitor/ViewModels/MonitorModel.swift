@@ -15,7 +15,7 @@ struct EpochPoint: Identifiable {
     let trainingScore: Float
     let validationScore: Float
 
-    init(_ metrics: EpochMetrics) {
+    init?(_ metrics: EpochMetrics) {
         id = metrics.epoch
         training = metrics.training.dataLoss
         validation = metrics.validation.dataLoss
@@ -23,7 +23,7 @@ struct EpochPoint: Identifiable {
         case let (.classification(a,_), .classification(b,_)), let (.regression(a), .regression(b)):
             trainingScore = a
             validationScore = b
-        default: preconditionFailure("Inconsistent metric types")
+        default: return nil
         }
     }
 }
@@ -61,8 +61,9 @@ final class MonitorModel {
 
     private func apply(_ value: Experiment) {
         record = value
-        points = value.history.map(EpochPoint.init)
-        epoch = value.status == .ready ? 0 : min(value.config.training.epochs, value.cursor.epoch)
+        points = value.history.compactMap(EpochPoint.init)
+        let betweenEpochs = value.cursor.nextOffset == 0 && value.cursor.phase == .training
+        epoch = betweenEpochs ? value.history.count : min(value.config.training.epochs, value.cursor.epoch)
         batch = 0
         totalBatches = 0
     }
@@ -85,8 +86,8 @@ final class MonitorModel {
                     var pending = [EpochPoint]()
                     for await event in events {
                         guard let self, self.id == id, !Task.isCancelled else { return }
-                        if let metrics = event.metrics, event.kind == .epochCompleted {
-                            pending.append(EpochPoint(metrics))
+                        if event.kind == .epochCompleted, let metrics = event.metrics, let point = EpochPoint(metrics) {
+                            pending.append(point)
                         }
                         let terminal = event.status != .running
                         if !terminal && event.kind != .trainingStarted && event.kind != .trainingResumed &&

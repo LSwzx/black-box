@@ -62,6 +62,8 @@ private struct BoundaryCanvas: View {
 
     var body: some View {
         Canvas { context, size in
+            context.translateBy(x: 5, y: 5)
+            let size = CGSize(width: max(1, size.width - 10), height: max(1, size.height - 10))
             let n = map.resolution
             let dx = size.width / CGFloat(n-1)
             let dy = size.height / CGFloat(n-1)

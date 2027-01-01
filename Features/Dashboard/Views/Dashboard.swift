@@ -7,6 +7,11 @@ struct Dashboard: View {
     @Environment(Navigation.self) private var route
     @State private var model = DashboardModel()
 
+    private struct Selection: Hashable {
+        let id: UUID?
+        let revision: Int?
+    }
+
     var body: some View {
         let latestID = library.readable.first?.id
         ScrollView {
@@ -14,6 +19,9 @@ struct Dashboard: View {
                 HStack {
                     Label("Black Box", systemImage: "cube.transparent").font(.title2.bold())
                     Spacer()
+                    if let example = library.exampleID, library.readable.contains(where: { $0.id == example }) {
+                        Button("Open Example Experiment") { route.show(.explore, experiment: example) }
+                    }
                     if library.rows.count == 1 { Text("1 local experiment") }
                     else { Text("\(library.rows.count) local experiments") }
                 }.foregroundStyle(.secondary)
@@ -48,6 +56,7 @@ struct Dashboard: View {
                     }
                     HStack {
                         Button("Training Monitor", systemImage: Page.monitor.icon) { route.show(.monitor, experiment: record.id) }
+                        if record.status == .completed { TrainingEntry(record: record) }
                         Button("Researcher", systemImage: Page.researcher.icon) { route.show(.researcher, experiment: record.id) }
                     }
                 } else if model.failed || latestID == nil {
@@ -66,6 +75,6 @@ struct Dashboard: View {
                 ForEach(library.rows.prefix(3), id: \.id) { item in ExperimentRow(item: item) }
             }.padding(Lab.inset)
         }
-        .task(id: latestID) { await model.load(latestID, from: api) }
+        .task(id: Selection(id: latestID, revision: library.readable.first?.revision)) { await model.load(latestID, from: api) }
     }
 }
