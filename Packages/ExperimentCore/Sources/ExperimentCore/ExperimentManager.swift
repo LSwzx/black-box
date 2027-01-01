@@ -10,6 +10,7 @@ public actor ExperimentManager {
         var entry: Entry
         var trainer: Trainer
     }
+    private var hub = EventHub()
     private var active: Session?
     private var worker: Task<Void, Error>?
     // 同长度损坏及内部版本异常只有完整校验才能确定。按代号记住已发现的异常。
@@ -101,6 +102,7 @@ public actor ExperimentManager {
         } catch {
             guard LibraryIssue(error) == .damaged else { throw error }
             try repository.store.quarantine(id, expectedRevision: expectedRevision)
+            hub.finish(id)
             issues[id] = nil
             failures[id] = nil
             return
@@ -145,8 +147,24 @@ public actor ExperimentManager {
         guard active?.entry.record.id != id else { throw ExperimentError.busy }
         let stored = try repository.load(id)
         try repository.store.delete(id, expectedRevision: stored.revision)
+        hub.finish(id)
         issues[id] = nil
         failures[id] = nil
+    }
+
+    /// 先注册再启动。暂停时保留订阅，终止后以持久化详情为准。
+    public func events(for id: UUID) throws -> AsyncStream<ExperimentEvent> {
+        let status = try detail(id).status
+        guard [.ready, .paused, .running, .interrupted].contains(status)
+        else { throw ExperimentError.invalidTransition }
+        let token = UUID()
+        return hub.subscribe(id, token: token) { [weak self] in
+            Task { await self?.unsubscribe(id, token: token) }
+        }
+    }
+
+    private func unsubscribe(_ id: UUID, token: UUID) {
+        hub.remove(id, token: token)
     }
 
     public func start(_ id: UUID) throws {
@@ -170,6 +188,8 @@ public actor ExperimentManager {
         failures[id] = nil
         let token = UUID()
         active = Session(token: token, entry: entry, trainer: trainer)
+        hub.publish(continuing ? .trainingResumed : .trainingStarted, entry: entry, cursor: trainer.cursor)
+        if !continuing { hub.publish(.epochStarted, entry: entry, cursor: trainer.cursor) }
         worker = Task { [weak self] in
             while let self, try await self.advance(token) {
                 await Task.yield()
@@ -186,14 +206,23 @@ public actor ExperimentManager {
             let event = try session.trainer.advance()
             let duration = start.duration(to: clock.now).components
             session.entry.record.seconds += Double(duration.seconds) + Double(duration.attoseconds) / 1e18
-            if case .epochCompleted = event {
+            switch event {
+            case .evaluationProgress:
+                break
+            case .batchCommitted(let cursor):
+                hub.publish(.batchProgress, entry: session.entry, cursor: cursor)
+            case .epochCompleted(let metrics):
                 let done = session.trainer.cursor.phase == .completed
                 try checkpoint(&session, status: done ? .completed : .running)
+                // 非末轮的 Trainer 游标此时已移到下一轮，事件轮号取已提交的指标。
+                hub.publish(.epochCompleted, entry: session.entry, cursor: session.trainer.cursor, metrics: metrics)
                 if done {
+                    hub.publish(.trainingCompleted, entry: session.entry, cursor: session.trainer.cursor, metrics: metrics)
                     active = nil
                     worker = nil
                     return false
                 }
+                hub.publish(.epochStarted, entry: session.entry, cursor: session.trainer.cursor)
             }
             active = session
             return true
@@ -203,6 +232,7 @@ public actor ExperimentManager {
             worker = nil
             failures[id] = fault
             session.entry.record.failure = TrainingFailure(fault, cursor: session.trainer.cursor)
+            defer { hub.publish(.trainingFailed, entry: session.entry, cursor: session.trainer.cursor) }
             do { try checkpoint(&session, status: .failed) }
             catch {
                 failures[id] = error
@@ -212,6 +242,7 @@ public actor ExperimentManager {
         } catch {
             let id = session.entry.record.id
             failures[id] = error
+            hub.publish(.trainingFailed, entry: session.entry, cursor: session.trainer.cursor)
             active = nil
             worker = nil
             throw error
@@ -230,6 +261,7 @@ public actor ExperimentManager {
         guard var session = active, session.entry.record.id == id else { throw ExperimentError.invalidTransition }
         try session.trainer.pause()
         try checkpoint(&session, status: .paused)
+        hub.publish(.trainingPaused, entry: session.entry, cursor: session.trainer.cursor)
         active = nil
         worker = nil
     }
@@ -238,6 +270,7 @@ public actor ExperimentManager {
         if var session = active, session.entry.record.id == id {
             try session.trainer.cancel()
             try checkpoint(&session, status: .cancelled)
+            hub.publish(.trainingCancelled, entry: session.entry, cursor: session.trainer.cursor)
             active = nil
             worker = nil
         } else {
@@ -245,6 +278,7 @@ public actor ExperimentManager {
             guard [.ready,.running,.paused].contains(entry.record.status) else { throw ExperimentError.invalidTransition }
             entry.record.status = .cancelled
             try repository.save(&entry)
+            hub.publish(.trainingCancelled, entry: entry, cursor: entry.snapshot.cursor)
         }
         failures[id] = nil
     }
