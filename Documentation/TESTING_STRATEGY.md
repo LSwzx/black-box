@@ -4,13 +4,15 @@
 
 ## 1. 执行范围
 
-四个包均已有可运行测试。从仓库根执行以下命令，跨包与跨进程步骤见[联合报告](INTEGRATION_TEST_REPORT.md)。
+四个核心包和应用接口包均已有可运行测试。从仓库根执行以下命令，跨包与跨进程步骤见[联合报告](INTEGRATION_TEST_REPORT.md)。
 
 ```powershell
 swift test --package-path Packages/NeuralEngine
 swift test --package-path Packages/StorageCore
 swift test --package-path Packages/ExperimentCore
 swift test --package-path Packages/ResearchCore
+swift test --package-path Packages/BlackBoxApplication
+swift test --package-path Tests/Integration
 ```
 
 使用各包 `Tests/<包名>Tests`，通过 `@testable import` 检查内部梯度。微型夹具内联，真实子集用包内测试资源或外层显式传入的本地文件路径。测试无需下载、系统时间、真实实验目录或 Xcode。每个写盘用例使用独立临时目录，不让两个进程共用构建目录。Windows 上先检查 `swift --version`、`swiftc --version` 与 `swift package --version`。本机曾因临时路径含中文导致驱动退出，必要时仅为当前测试进程指定可写的纯英文 TEMP、TMP，并单独测试中文数据文件名。
@@ -124,3 +126,11 @@ Windows 先执行全部包测试。Mac 接入后复用相同夹具，先比较�
 - 存储回归分别注入截断、等长翻转、缺文件、UUID 普通文件、未知嵌套版本与跨环境逻辑矛盾。检查旧代字节和代号、用户确认、活动保护及恢复副本。
 - 业务回归覆盖类频、跨环境新建、MNIST 保留集、优化器差异、诊断噪声、错误白名单和旧记录。列表零快照读取、零恢复，启动仅恢复一次。人工延迟清单时暂停和取消必须在放行清单前完成。
 - 核对两种构建模式的 Swift Testing 最终汇总。阶段 4.5 目标为 NeuralEngine 35、StorageCore 4、ExperimentCore 21、ResearchCore 9、联合工程 4。两进程恢复和独立性能探针不计入正式测试数。
+
+## 阶段 4.6 封板验收
+
+1. 在真实训练和预设模型上分别检查权重方向、分桶、层宽、激活统计、非有限输入、网格首尾及跨批边界坐标。用直接前向预测与网格逐点对照。检查分析前后文件、模型、历史和重跑结果。
+2. 两个观察者故意在结束后才消费，核对顺序、节流和完整轮末指标。取消消费、暂停恢复、终止和数值错误各走真实路径。
+3. 检查空历史、越界、双分区分类数据和回归缺省字段。用重命名推进存储代号，确认历史模型可用性随之改变，指标仍在。
+4. 单独导入应用包验证用户配置、实验操作、诊断确认和异常传递。用 `offlineApplicationDemo` 跑通真实预设到新实验对比，跨运行环境时严格核对额外的环境差异。
+5. 两种配置分别清点各工程的 Swift Testing 发现数，复测跨进程中断恢复。当前结果见[封板报告](BACKEND_FINALIZATION_REPORT.md)。

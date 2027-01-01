@@ -4,19 +4,18 @@
 
 ## 1. 模块依赖
 
-箭头表示编译期依赖。四个本地 Swift 包均可在 Windows 开发和测试。App、Features 与 Apple 适配在核心通过验收后接入。
+箭头表示编译期依赖。四个核心包与一个本地应用接口包均可在 Windows 开发和测试。App、Features 与 Apple 适配在核心通过验收后接入。
 
 ```text
 App（组合根） → Features（SwiftUI + MVVM）
-App → 四个包的公开入口
-Dashboard / NetworkBuilder / TrainingMonitor / ExperimentManager → ExperimentCore
-Researcher → ResearchCore、ExperimentCore 的只读记录
+App 和 Features → BlackBoxApplication
+BlackBoxApplication → ExperimentCore、ResearchCore、NeuralEngine、StorageCore
 ResearchCore → ExperimentCore 中的 ExperimentRecords 目标
 ExperimentCore 主目标 → ExperimentRecords、NeuralEngine、StorageCore
 ExperimentRecords、NeuralEngine、StorageCore → 无项目内依赖
 ```
 
-在 ExperimentCore 包内将只读数据投影单独做成 `ExperimentRecords` 目标及同名库产品，避免只靠约定限制 ResearchCore 对训练服务的访问。仍为四个包。记录目标只含基础值、数组和枚举，不引用引擎类型。主目标持有完整 `ExperimentRecord`，显式映射为 `ExperimentSummary`。ResearchCore 仅声明该记录产品依赖。不要从记录目标重新导出主目标。
+在 ExperimentCore 包内将只读数据投影单独做成 `ExperimentRecords` 目标及同名库产品，避免只靠约定限制 ResearchCore 对训练服务的访问。核心包仍为四个。记录目标只含基础值、数组和枚举，不引用引擎类型。主目标持有完整 `ExperimentRecord`，显式映射为 `ExperimentSummary`。ResearchCore 仅声明该记录产品依赖。不要从记录目标重新导出主目标。
 
 数据流为用户配置 → `ExperimentConfig` 校验 → `TrainingConfig` 与 `Dataset` → `Trainer` → `TrainingEvent` → 完整记录 → 存储或只读摘要。Feature 不持有网络、可写张量或文件路径。App 只装配服务。外层控制异步任务，内层训练同步推进，解决[旧架构](ARCHITECTURE.md)中训练职责与本阶段要求的差异。
 
@@ -236,32 +235,14 @@ let nextEvent = try resumed.advance()
 
 数据生成与训练共用 NeuralEngine 公开的固定版本随机数值类型 `RandomStream`。外层通过 `RandomStream.generation(seed:)` 取得第一条流，生成结束将其状态写入 `Dataset.generationState`。Trainer 只从主种子派生其余三条初始流，并把收到的生成流状态纳入快照。恢复时先用临时流重建划分并复核排列，再装入快照四条流，不额外消费恢复后的随机数。
 
-## 3. 实验服务与只读诊断（早期接口草案）
+## 3. 应用调用与只读诊断
 
-> 阶段四将服务收敛为 ExperimentManager actor，采用 UUID 和 detail 查询进度，保留同步 Trainer。下列协议与进度流为历史提案，未额外实现第二套接口。
+界面仅需 `import BlackBoxApplication`。`BlackBox(root:)` 构造同一目录的实验、训练和分析服务。`experiments` 管理 UUID、配置和比较，`training` 控制训练并提供 `AsyncStream<ProgressEvent>` 与历史，`analysis` 投影可视化数据、读取诊断并核验用户确认。`ExperimentManager` 继续负责唯一的活动会话。外层没有操作内部训练器的接口。
 
-仅在需要隔离存储、后台会话与界面测试的地方定义协议。以下协议属于 ExperimentCore，传递外层记录值，不向界面提供可写引擎入口。
-
-```swift
-public protocol ExperimentRepository: Sendable {
-    func save(_ record: ExperimentRecord) async throws
-    func load(id: String) async throws -> ExperimentRecord
-    func list() async throws -> [ExperimentSummary]
-}
-
-public protocol TrainingService: Sendable {
-    func start(_ config: ExperimentConfig) async throws -> String
-    func progress(id: String) async throws -> AsyncStream<ExperimentProgress>
-    func pause(id: String) async throws
-    func resume(id: String) async throws
-    func cancel(id: String) async throws
-}
-```
-
-- `ExperimentConfig` 包含 `TrainingConfig`、数据集来源、版本、子集或生成参数。`ExperimentRecord` 保存运行状态、配置、快照及结果。`ExperimentRepository` 的具体实现调用 StorageCore 的通用 JSON 读写、列举和替换操作。StorageCore 不需要知道引擎类型。
-- 服务用一个串行所有者管理每个会话的请求，后台任务按批检查暂停标志和取消信号，不能在同一隔离域中长时间无挂起地循环。`pause` 等保存成功才返回，`resume` 校验记录后恢复，`cancel` 终止后关闭进度流。流向订阅者重放最新状态，进度可合并，最终状态和失败原因可查询。完整轮次历史另存，不能靠流重建。
-- `ExperimentSummary` 只含 ID、状态、任务、必要配置值、数据标识、类频数、逐轮指标和混淆矩阵等只读投影。`ResearchCore` 的 `analyze(_:) → DiagnosisReport` 只接受摘要。每条 `Finding` 包含诊断、证据和建议。过拟合引用训练下降与验证上升的区间，学习率可能过大引用当前学习率与震荡幅度，长期停滞引用窗口内损失改善量，类别不平衡引用训练类频数。回归不应用类别规则。信息不足时明确说明，不能把相关性断言为成因。
-- 只有用户确认并在实验管理流程中创建新配置后才能启动新实验。诊断接口不接收训练器、仓库、写入闭包或控制服务。
+- [应用接口](APPLICATION_API_DESIGN.md) 列出签名、值类型、调用示例和错误。配置编辑只用于尚未启动的实验。
+- [训练事件](TRAINING_EVENT_API_DESIGN.md) 按订阅时点向后发送，历史依赖真实记录。订阅、启动和取消实验彼此独立。
+- [可视化接口](VISUALIZATION_API_DESIGN.md) 使用按需固定的当前模型或仍可读取的轮末模型。
+- ResearchCore 只读 `ExperimentSummary`，用户确认和派生实验由应用服务与实验管理器处理。
 
 ## 4. 错误与平台边界
 

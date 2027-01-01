@@ -2,7 +2,7 @@
 
 > 一个从零实现的小型神经网络实验台：**自己搭、自己跑、自己看，AI 只给建议。**
 
-**阶段四已实现四个离线核心包。** Windows 使用 Swift 6.4.4。应用界面和 Apple 平台接入尚未开始。参见[架构](Documentation/ARCHITECTURE.md)、[联合验收](Documentation/INTEGRATION_TEST_REPORT.md)和 [AI 使用记录](Documentation/AI_USAGE_LOG.md)。
+**阶段 4.6 已完成四个离线核心包及 BlackBoxApplication 应用接口包。** Windows 使用 Swift 6.4.4。应用界面和 Apple 平台接入尚未开始。参见[架构](Documentation/ARCHITECTURE.md)、[联合验收](Documentation/INTEGRATION_TEST_REPORT.md)和 [AI 使用记录](Documentation/AI_USAGE_LOG.md)。
 
 在仓库根目录可离线执行以下命令。
 
@@ -12,8 +12,17 @@ swift test --package-path Packages/NeuralEngine
 swift test --package-path Packages/StorageCore
 swift test --package-path Packages/ExperimentCore
 swift test --package-path Packages/ResearchCore
+swift test --package-path Packages/BlackBoxApplication
 swift test --package-path Tests/Integration -c release
 ```
+
+## 后端调用与验收
+
+仅导入 `BlackBoxApplication` 即可创建实验，订阅进度，按轮查询指标，读取权重、激活值和二维决策网格，并在确认建议后创建对照实验。图表由后续界面绘制。模型回看仅限实际保留的检查点。
+
+- [应用接口示例](Documentation/APPLICATION_API_DESIGN.md) · [可视化约定](Documentation/VISUALIZATION_API_DESIGN.md) · [训练事件](Documentation/TRAINING_EVENT_API_DESIGN.md)
+- [封板结果与完整测试记录](Documentation/BACKEND_FINALIZATION_REPORT.md)
+- 单独运行演示流程可执行 `swift test --package-path Tests/Integration -c release --filter offlineApplicationDemo --disable-automatic-resolution`。
 
 ## 项目定位
 
@@ -47,10 +56,11 @@ black-box/                    # 本仓库根即项目根
 │   ├── TrainingMonitor/      # 曲线、训练/验证对比、混淆矩阵、可选热力图
 │   ├── ExperimentManager/    # 实验列表、保存、复现、并排比较
 │   └── Researcher/           # 展示诊断、证据与建议
-├── Packages/                 # 四个本地 Swift Package（纯逻辑，不依赖 UI）
+├── Packages/                 # 五个本地 Swift Package（纯逻辑，不依赖 UI）
 │   ├── NeuralEngine/         # 神经网络计算、同步训练、指标与快照
 │   ├── ExperimentCore/       # 实验配置、后台任务编排、实验记录与只读摘要
 │   ├── ResearchCore/         # 本地规则/统计诊断，只读（含 Tests/）
+│   ├── BlackBoxApplication/  # 实验、训练、分析的统一调用入口
 │   └── StorageCore/          # 分代持久化、校验与恢复（含 Tests/）
 ├── Resources/                # 资源与内置示例数据集
 ├── Documentation/            # 架构、路线图、测试策略、环境记录、决策记录

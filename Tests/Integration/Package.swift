@@ -5,6 +5,7 @@ import PackageDescription
 let package = Package(
     name: "BlackBoxChecks",
     dependencies: [
+        .package(path: "../../Packages/BlackBoxApplication"),
         .package(path: "../../Packages/ExperimentCore"),
         .package(path: "../../Packages/ResearchCore"),
         .package(path: "../../Packages/NeuralEngine"),
@@ -13,7 +14,7 @@ let package = Package(
     targets: [
         .executableTarget(name: "InterruptionProbe", dependencies: ["ExperimentCore", "NeuralEngine"]),
         .testTarget(name: "IntegrationTests", dependencies: [
-            "ExperimentCore", "ResearchCore", "NeuralEngine", "StorageCore"
+            "BlackBoxApplication", "ExperimentCore", "ResearchCore", "NeuralEngine", "StorageCore"
         ], swiftSettings: [
             .unsafeFlags(["-disable-cmo"], .when(platforms: [.windows], configuration: .release))
         ])
