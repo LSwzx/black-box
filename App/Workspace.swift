@@ -56,7 +56,7 @@ struct Workspace: View {
                     link(.researcher)
                 }
             }
-            .listStyle(.sidebar)
+            .listStyle(.inset)
             .scrollContentBackground(.hidden)
             .background(.background)
             .navigationSplitViewColumnWidth(min: 176, ideal: 198, max: 245)

@@ -43,7 +43,7 @@ struct NetworkExplorer: View {
         .inspector(isPresented: $model.inspector) {
             if let view = model.snapshot {
                 LayerInspector(snapshot: view, model: model)
-                    .background(.background)
+                    .background(Color(nsColor: .windowBackgroundColor))
                     .inspectorColumnWidth(min: 245, ideal: 272, max: 350)
             }
         }
@@ -78,12 +78,15 @@ struct LayerInspector: View {
                             .help("The signal sent to the next layer.")
                     }
                 } else { Text("Step to this layer to reveal its values.").overline() }
+                if let trace = model.trace, layer <= model.step {
+                    ActivationDistribution(trace: trace, layer: layer)
+                }
                 if layer > 0 {
                     let matrix = snapshot.weights[layer-1]
                     LabeledContent("Bias", value: matrix.biases[item.unit].readout)
                         .help("A constant added before activation.")
                     Divider()
-                    Text("Incoming weights").font(.headline)
+                    WeightMap(matrix: matrix, model: model)
                     let source = item.source ?? 0
                     Stepper("From neuron \(source+1)",
                             value: Binding(get: { source }, set: { model.select(layer,item.unit,from:$0) }),
@@ -92,6 +95,12 @@ struct LayerInspector: View {
                     LabeledContent("Weight", value: String(weight))
                         .foregroundStyle(weight < 0 ? Lab.negative : Lab.positive)
                         .help("A multiplier for this incoming signal.")
+                    if let x = model.value(layer-1, source) {
+                        Text("Signal × weight").overline()
+                        Text("\(x.readout) × \(weight.readout) = \((Double(x)*Double(weight)).formatted(.number.precision(.fractionLength(4))))")
+                            .font(.callout.monospacedDigit())
+                            .help("One term in the weighted sum. Values are rounded for display.")
+                    }
                 }
             }.monospacedDigit().padding(18)
         }
