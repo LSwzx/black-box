@@ -6,7 +6,14 @@
 
 首次启动默认显示英文。在侧栏左下角的 **Language** 或菜单栏的 **Black Box → Language / 语言 / 語言** 中选择 English、简体中文或繁體中文。切换即时生效，应用会在这台 Mac 上记住选择。实验名称和训练数据保持原样。
 
-从 Dashboard 打开示例详情，在 Training Monitor 查看已保存的训练损失，再进入 Researcher 阅读离线建议。Network Builder 支持用预设保存实验草稿。本阶段尚未提供训练控制或自定义层编辑器。详见[工程决策及验收记录](Documentation/decisions/0003-macos-app.md)和 [AI 使用记录](Documentation/AI_USAGE_LOG.md)。
+### 三分钟体验
+
+1. 在 Dashboard 选择 **Open Example Experiment**。使用内置的已完成示例 Noisy Points，在 **Sample** 切换真实训练样本。点击 **Step** 逐层查看，或用 **Run** 回放至预测。**Reset** 只重置显示。
+2. 点击神经元、连线或右侧矩阵单元。检查原始输入、标准化输入、加权和、激活值、偏置与权重。图中的神经元从 1 编号，样本使用数据集原始 ID。宽层可翻页或展开。
+3. 在 **Create Experiment** 输入名称，选择 Noisy Points，可以调整隐藏层数、宽度、激活函数与轮数。保存后在详情进入 **Training Monitor**，选择 **Start Training**。也可以在示例的训练页用 **Create Training Copy** 新建相同配置，原示例保持不变。
+4. 试试 **Pause** 和 **Resume**。观察两组曲线与分类区域的变化。**Paced** 每轮留出 350 毫秒观察时间，可在开始或恢复前关闭。训练后到 **Researcher** 读取本地诊断。
+
+详见[可视化架构与实测](Documentation/decisions/0004-network-workbench.md)、[原始工程记录](Documentation/decisions/0003-macos-app.md)和 [AI 使用记录](Documentation/AI_USAGE_LOG.md)。
 
 在仓库根目录可离线执行以下命令。
 
@@ -22,7 +29,7 @@ swift test --package-path Tests/Integration -c release
 
 ## 后端调用与验收
 
-仅导入 `BlackBoxApplication` 即可创建实验，订阅进度，按轮查询指标，读取权重、激活值和二维决策网格，并在确认建议后创建对照实验。当前应用提供基础训练损失曲线。模型回看仅限实际保留的检查点。
+仅导入 `BlackBoxApplication` 即可创建实验，订阅进度，按轮查询指标，读取权重、激活值和二维决策网格，并在确认建议后创建对照实验。当前界面显示训练和验证损失，分类任务显示准确率，正弦回归显示 MSE 与 MAE。模型回看仅限实际保留的检查点。
 
 - [应用接口示例](Documentation/APPLICATION_API_DESIGN.md) · [可视化约定](Documentation/VISUALIZATION_API_DESIGN.md) · [训练事件](Documentation/TRAINING_EVENT_API_DESIGN.md)
 - [封板结果与完整测试记录](Documentation/BACKEND_FINALIZATION_REPORT.md)
@@ -55,11 +62,12 @@ Black Box 是一个从零实现的小型神经网络实验台。用户可以自�
 black-box/                    # 本仓库根即项目根
 ├── BlackBox.xcodeproj/       # 仅有 macOS 应用目标，使用共享方案 BlackBox
 ├── App/                      # 应用入口、导航、依赖装配（组合根）
-├── Features/                 # 五个功能模块（SwiftUI + MVVM，属于 App target）
+├── Features/                 # 六个功能模块（SwiftUI + MVVM，属于 App target）
 │   ├── Dashboard/            # 概览与入口
-│   ├── NetworkBuilder/       # 预设选择、网络结构预览和新建草稿
-│   ├── TrainingMonitor/      # 已保存轮次的训练损失曲线
-│   ├── ExperimentManager/    # 实验列表、保存、复现、并排比较
+│   ├── NetworkBuilder/       # 预设选择、结构配置与实验创建
+│   ├── NetworkExplorer/      # 单样本前向回放、节点与连接检查器
+│   ├── TrainingMonitor/      # 训练控制、指标和二维决策区域
+│   ├── ExperimentManager/    # 实验检索与详情
 │   └── Researcher/           # 展示只读诊断与建议
 ├── Packages/                 # 五个本地 Swift Package（纯逻辑，不依赖 UI）
 │   ├── NeuralEngine/         # 神经网络计算、同步训练、指标与快照
