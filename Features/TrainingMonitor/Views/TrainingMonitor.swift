@@ -57,7 +57,16 @@ struct TrainingMonitor: View {
                         Spacer()
                         Text(record.optimizerTitle).overline()
                     }.font(.callout)
-                    plots(record)
+                    if [.points, .noisyPoints].contains(record.config.dataset) {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(alignment: .top, spacing: 22) {
+                                plots(record).frame(minWidth: 390)
+                                Divider()
+                                decision(record).frame(minWidth: 300, maxWidth: 395)
+                            }
+                            VStack(spacing: 22) { plots(record); decision(record) }
+                        }
+                    } else { plots(record) }
                 } else if id == nil {
                     ContentUnavailableView("No readable experiments", systemImage: "tray")
                 } else if model.error == nil { ProgressView() }
@@ -103,6 +112,10 @@ struct TrainingMonitor: View {
 
     private func perform(_ action: MonitorModel.Action) {
         Task { await model.control(action, api: api, library: library) }
+    }
+
+    private func decision(_ record: Experiment) -> some View {
+        DecisionPlot(id: record.id, analysis: api.analysis, running: model.running).id(record.id)
     }
 
     private func plots(_ record: Experiment) -> some View {
